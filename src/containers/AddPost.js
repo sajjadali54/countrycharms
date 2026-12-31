@@ -10,10 +10,15 @@ import { countries, placeData } from '../data/Countries';
 
 import './addpost.css';
 
+const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
+const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
+
 class AddPost extends Component {
   constructor(props) {
     super(props);
     
+    this.imageInput = React.createRef();
+
     // Start from the empty state, then restore any saved draft over it
     const draft = JSON.parse(sessionStorage.getItem('addPostDraft'));
     this.state = {
@@ -26,12 +31,17 @@ class AddPost extends Component {
       desc: '',
       ...draft,
       image: null,
+      previewUrl: null,
       errors: {},
       isSubmitting: false
     };
 
     // Initialize cities based on country
     this.state.cities = this.getCities(this.state.country);
+  }
+
+  componentWillUnmount() {
+    if (this.state.previewUrl) URL.revokeObjectURL(this.state.previewUrl);
   }
 
   getCities = (country) => {
@@ -42,11 +52,11 @@ class AddPost extends Component {
   };
 
   handleInputChange = (e) => {
-    const { name, value, files } = e.target;
+    const { name, value } = e.target;
     
     let newState = {
       ...this.state,
-      [name]: files ? files[0] : value,
+      [name]: value,
       errors: { ...this.state.errors, [name]: null }
     };
 
@@ -58,9 +68,31 @@ class AddPost extends Component {
 
     this.setState(newState, () => {
       // Save to sessionStorage
-      const { errors, cities, isSubmitting, image, ...draft } = this.state;
+      const { errors, cities, isSubmitting, image, previewUrl, ...draft } = this.state;
       sessionStorage.setItem('addPostDraft', JSON.stringify(draft));
     });
+  };
+
+  handleImageChange = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    if (!IMAGE_TYPES.includes(file.type)) {
+      this.setImage(null, 'Please choose a JPG, PNG, GIF or WebP image');
+    } else if (file.size > MAX_IMAGE_SIZE) {
+      this.setImage(null, 'Image must be 5MB or smaller');
+    } else {
+      this.setImage(file);
+    }
+  };
+
+  setImage = (image, error = null) => {
+    if (this.state.previewUrl) URL.revokeObjectURL(this.state.previewUrl);
+    if (!image && this.imageInput.current) this.imageInput.current.value = '';
+    this.setState(({ errors }) => ({
+      image,
+      previewUrl: image ? URL.createObjectURL(image) : null,
+      errors: { ...errors, image: error }
+    }));
   };
 
   validateForm = () => {
@@ -69,13 +101,13 @@ class AddPost extends Component {
 
     if (!title.trim()) {
       errors.title = 'Title is required';
-    } else if (title.length < 5) {
+    } else if (title.trim().length < 5) {
       errors.title = 'Title must be at least 5 characters';
     }
 
     if (!desc.trim()) {
       errors.desc = 'Description is required';
-    } else if (desc.length < 50) {
+    } else if (desc.trim().length < 50) {
       errors.desc = 'Description must be at least 50 characters';
     }
 
@@ -121,8 +153,11 @@ class AddPost extends Component {
       this.clearForm();
       
     } catch (error) {
+      const { body, ...fields } = error.fields || {};
       this.setState({
         errors: {
+          ...fields,
+          desc: body,
           submit: error.message || 'Failed to submit post. Please try again.'
         },
         isSubmitting: false
@@ -131,6 +166,8 @@ class AddPost extends Component {
   };
 
   clearForm = () => {
+    if (this.state.previewUrl) URL.revokeObjectURL(this.state.previewUrl);
+    if (this.imageInput.current) this.imageInput.current.value = '';
     const emptyState = {
       category: 'Place',
       country: 'Pakistan',
@@ -140,6 +177,7 @@ class AddPost extends Component {
       email: '',
       desc: '',
       image: null,
+      previewUrl: null,
       errors: {},
       isSubmitting: false,
       cities: this.getCities('Pakistan')
@@ -149,8 +187,8 @@ class AddPost extends Component {
     sessionStorage.removeItem('addPostDraft');
   };
 
+  // Closing keeps the draft; only "Clear Form" or a successful submit removes it
   handleClose = () => {
-    this.clearForm();
     this.props.onClose();
   };
 
@@ -165,7 +203,7 @@ class AddPost extends Component {
 
   render() {
     const { trigger } = this.props;
-    const { category, country, city, title, name, email, desc, errors, isSubmitting, cities } = this.state;
+    const { category, country, city, title, name, email, desc, errors, isSubmitting, cities, previewUrl } = this.state;
 
     return (
       <Modal
@@ -190,6 +228,7 @@ class AddPost extends Component {
             <Button
               variant="link"
               onClick={this.handleClose}
+              aria-label="Close"
               className="close-btn-custom p-0"
             >
               <X size={24} color="white" />
@@ -213,6 +252,7 @@ class AddPost extends Component {
                   <button
                     key={cat}
                     type="button"
+                    aria-pressed={category === cat}
                     className={`category-select-btn ${
                       category === cat ? 'active' : ''
                     }`}
@@ -237,7 +277,7 @@ class AddPost extends Component {
               <h6 className="mb-3 fw-medium">Location Details</h6>
               <Row className="g-3">
                 <Col md={6}>
-                  <Form.Group>
+                  <Form.Group controlId="postCountry">
                     <Form.Label className="fw-medium d-flex align-items-center gap-2">
                       <Globe size={16} />
                       Country
@@ -257,10 +297,10 @@ class AddPost extends Component {
                   </Form.Group>
                 </Col>
                 <Col md={6}>
-                  <Form.Group>
+                  <Form.Group controlId="postCity">
                     <Form.Label className="fw-medium d-flex align-items-center gap-2">
                       <GeoAlt size={16} />
-                      City
+                      City (Optional)
                     </Form.Label>
                     <Form.Select
                       name="city"
@@ -289,7 +329,7 @@ class AddPost extends Component {
             {/* Post Details */}
             <div className="mb-4">
               <h6 className="mb-3 fw-medium">Post Details</h6>
-              <Form.Group className="mb-3">
+              <Form.Group className="mb-3" controlId="postTitle">
                 <Form.Label className="fw-medium">Post Title</Form.Label>
                 <Form.Control
                   type="text"
@@ -297,6 +337,7 @@ class AddPost extends Component {
                   value={title}
                   onChange={this.handleInputChange}
                   placeholder="Give your post a descriptive title"
+                  maxLength={120}
                   isInvalid={!!errors.title}
                   className="form-control-custom"
                 />
@@ -307,7 +348,7 @@ class AddPost extends Component {
                 )}
               </Form.Group>
 
-              <Form.Group className="mb-3">
+              <Form.Group className="mb-3" controlId="postDescription">
                 <Form.Label className="fw-medium d-flex align-items-center gap-2">
                   <TextLeft size={16} />
                   Description
@@ -319,35 +360,44 @@ class AddPost extends Component {
                   onChange={this.handleInputChange}
                   placeholder="Share your experience in detail..."
                   rows={5}
+                  maxLength={5000}
                   isInvalid={!!errors.desc}
                   className="form-control-custom"
                 />
                 <div className="d-flex justify-content-between mt-1">
                   <Form.Text className={errors.desc ? 'text-danger' : 'text-muted'}>
-                    {errors.desc || `${desc.length}/2000 characters (min 50)`}
-                  </Form.Text>
-                  <Form.Text className="text-muted">
-                    Markdown supported
+                    {errors.desc || `${desc.length}/5000 characters (min 50)`}
                   </Form.Text>
                 </div>
               </Form.Group>
 
-              <Form.Group className="mb-3">
+              <Form.Group className="mb-3" controlId="postImage">
                 <Form.Label className="fw-medium d-flex align-items-center gap-2">
                   <Upload size={16} />
-                  Add Photos (Optional)
+                  Add a Photo (Optional)
                 </Form.Label>
                 <div className="image-upload-container">
+                  {previewUrl && (
+                    <div className="mb-3">
+                      <img src={previewUrl} alt="Your selected upload" className="image-preview" />
+                      <Button variant="link" size="sm" onClick={() => this.setImage(null)}>
+                        Remove photo
+                      </Button>
+                    </div>
+                  )}
                   <Form.Control
                     type="file"
                     name="image"
-                    onChange={this.handleInputChange}
-                    accept="image/*"
+                    ref={this.imageInput}
+                    onChange={this.handleImageChange}
+                    accept={IMAGE_TYPES.join(',')}
+                    isInvalid={!!errors.image}
                     className="form-control-custom"
                   />
                   <div className="upload-hint">
-                    <small className="text-muted">Supported: JPG, PNG, GIF. Max size: 5MB</small>
+                    <small className="text-muted">Supported: JPG, PNG, GIF, WebP. Max size: 5MB</small>
                   </div>
+                  {errors.image && <div className="text-danger small mt-1">{errors.image}</div>}
                 </div>
               </Form.Group>
             </div>
@@ -357,7 +407,7 @@ class AddPost extends Component {
               <h6 className="mb-3 fw-medium">About You (Optional)</h6>
               <Row className="g-3">
                 <Col md={6}>
-                  <Form.Group>
+                  <Form.Group controlId="postName">
                     <Form.Label className="fw-medium d-flex align-items-center gap-2">
                       <Person size={16} />
                       Your Name
@@ -368,12 +418,13 @@ class AddPost extends Component {
                       value={name}
                       onChange={this.handleInputChange}
                       placeholder="How should we credit you?"
+                      maxLength={80}
                       className="form-control-custom"
                     />
                   </Form.Group>
                 </Col>
                 <Col md={6}>
-                  <Form.Group>
+                  <Form.Group controlId="postEmail">
                     <Form.Label className="fw-medium d-flex align-items-center gap-2">
                       <Envelope size={16} />
                       Email Address
@@ -384,6 +435,7 @@ class AddPost extends Component {
                       value={email}
                       onChange={this.handleInputChange}
                       placeholder="your.email@example.com"
+                      maxLength={120}
                       isInvalid={!!errors.email}
                       className="form-control-custom"
                     />
@@ -393,7 +445,7 @@ class AddPost extends Component {
                       </Form.Control.Feedback>
                     )}
                     <Form.Text className="text-muted">
-                      We'll never share your email
+                      Only our moderators can see your email
                     </Form.Text>
                   </Form.Group>
                 </Col>
@@ -431,12 +483,12 @@ class AddPost extends Component {
                 {isSubmitting ? (
                   <>
                     <span className="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
-                    Publishing...
+                    Submitting...
                   </>
                 ) : (
                   <>
                     <PlusCircle size={18} className="me-2" />
-                    Publish Post
+                    Submit for Review
                   </>
                 )}
               </Button>

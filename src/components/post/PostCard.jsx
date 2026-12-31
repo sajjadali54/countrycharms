@@ -4,17 +4,14 @@ import { ArrowRight, Calendar } from 'react-bootstrap-icons';
 import './post.css';
 import CompletePost from './CompletePost';
 import getImage from '../../data/images';
+import { getImageUrl } from '../../data/api';
 
 function PostCard({ post }) {
-  const [isShown, setIsShown] = useState(true);
+  const [isOpen, setIsOpen] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
 
-  const handleClick = () => {
-    setIsShown(current => !current);
-  };
-
-  if (isShown) {
-    return (
+  return (
+    <>
       <div 
         className="post-card-wrapper"
         onMouseEnter={() => setIsHovered(true)}
@@ -42,8 +39,9 @@ function PostCard({ post }) {
           <div className="post-image-container">
             <Card.Img
               variant="top"
-              src={post.image || getImage(post.id, post.category)}
-              alt={post.title}
+              src={post.image ? getImageUrl(post.image) : getImage(post.id, post.category)}
+              alt=""
+              loading="lazy"
               className="post-image"
               style={{
                 height: '220px',
@@ -94,7 +92,8 @@ function PostCard({ post }) {
               <Button
                 variant="outline-primary"
                 size="sm"
-                onClick={handleClick}
+                onClick={() => setIsOpen(true)}
+                aria-label={`Read more: ${post.title}`}
                 className="d-flex align-items-center gap-1 px-3 py-2 read-more-btn"
               >
                 Read More
@@ -104,10 +103,9 @@ function PostCard({ post }) {
           </Card.Body>
         </Card>
       </div>
-    );
-  } else {
-    return <CompletePost post={post} onClose={handleClick} />;
-  }
+      {isOpen && <CompletePost post={post} onClose={() => setIsOpen(false)} />}
+    </>
+  );
 }
 
 export default PostCard;

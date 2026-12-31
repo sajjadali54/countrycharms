@@ -1,0 +1,33 @@
+.moderation-page {
+  min-height: 100vh;
+  background: #f8f9fa;
+}
+
+.moderation-header {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  padding: 1rem 0;
+}
+
+.moderation-page main {
+  max-width: 800px;
+}
+
+.moderation-login {
+  max-width: 400px;
+  margin: 3rem auto;
+}
+
+.moderation-image {
+  display: block;
+  max-width: 100%;
+  max-height: 300px;
+  border-radius: 10px;
+  margin-bottom: 1rem;
+}
+
+/* Keep the author's line breaks, and wrap very long words */
+.moderation-body {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

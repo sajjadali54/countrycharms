@@ -5,17 +5,13 @@ import { Modal, Button, Form, Row, Col } from 'react-bootstrap';
 import { Search, X, Filter, Globe, Building, GeoAlt } from 'react-bootstrap-icons';
 
 import { countries, placeData } from '../data/Countries';
+import { NO_FILTERS } from '../data/posts';
 
 import './searchpost.css';
 
-function SearchPost({ trigger, onSearchClick, onClose }) {
-  const [formData, setFormData] = useState({
-    category: 'All',
-    country: '',
-    city: ''
-  });
+function SearchPost({ trigger, filters, onSearchClick, onClose }) {
+  const [formData, setFormData] = useState(NO_FILTERS);
   const [cities, setCities] = useState([]);
-  const [showAdvanced, setShowAdvanced] = useState(false);
 
   // Initialize cities when country changes
   useEffect(() => {
@@ -28,22 +24,20 @@ function SearchPost({ trigger, onSearchClick, onClose }) {
     }
   }, [formData.country]);
 
-  // Initialize form when modal opens
+  // Start from the filters already in use when the modal opens
   useEffect(() => {
     if (trigger) {
-      setFormData({
-        category: 'All',
-        country: '',
-        city: ''
-      });
+      setFormData(filters);
     }
-  }, [trigger]);
+  }, [trigger, filters]);
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
     setFormData(prev => ({
       ...prev,
-      [name]: value
+      [name]: value,
+      // A city from the previous country would never match
+      ...(name === 'country' ? { city: '' } : {})
     }));
   };
 
@@ -53,11 +47,7 @@ function SearchPost({ trigger, onSearchClick, onClose }) {
   };
 
   const handleReset = () => {
-    setFormData({
-      category: 'All',
-      country: '',
-      city: ''
-    });
+    setFormData(NO_FILTERS);
   };
 
   const getCategoryIcon = (category) => {
@@ -92,6 +82,7 @@ function SearchPost({ trigger, onSearchClick, onClose }) {
           <Button
             variant="link"
             onClick={onClose}
+            aria-label="Close"
             className="close-btn-custom p-0"
           >
             <X size={24} color="white" />
@@ -101,6 +92,20 @@ function SearchPost({ trigger, onSearchClick, onClose }) {
 
       <Modal.Body className="modal-body-custom p-4">
         <Form onSubmit={handleSubmit} id="searchForm">
+          <Form.Group className="mb-4" controlId="searchKeyword">
+            <Form.Label className="fw-medium">Keyword</Form.Label>
+            <Form.Control
+              type="search"
+              name="search"
+              value={formData.search}
+              onChange={handleInputChange}
+              placeholder="Search titles, descriptions and tags"
+              maxLength={100}
+              autoFocus
+              className="form-control-custom"
+            />
+          </Form.Group>
+
           {/* Quick Filters */}
           <div className="quick-filters mb-4">
             <h6 className="mb-3 text-muted">Quick Categories</h6>
@@ -125,7 +130,7 @@ function SearchPost({ trigger, onSearchClick, onClose }) {
           <Row className="g-3">
             {/* Category Selection */}
             <Col md={6}>
-              <Form.Group>
+              <Form.Group controlId="searchCategory">
                 <Form.Label className="fw-medium d-flex align-items-center gap-2">
                   <Filter size={16} />
                   Category
@@ -151,7 +156,7 @@ function SearchPost({ trigger, onSearchClick, onClose }) {
 
             {/* Country Selection */}
             <Col md={6}>
-              <Form.Group>
+              <Form.Group controlId="searchCountry">
                 <Form.Label className="fw-medium d-flex align-items-center gap-2">
                   <Globe size={16} />
                   Country
@@ -174,7 +179,7 @@ function SearchPost({ trigger, onSearchClick, onClose }) {
 
             {/* City Selection */}
             <Col md={12}>
-              <Form.Group>
+              <Form.Group controlId="searchCity">
                 <Form.Label className="fw-medium d-flex align-items-center gap-2">
                   <GeoAlt size={16} />
                   City
@@ -201,44 +206,6 @@ function SearchPost({ trigger, onSearchClick, onClose }) {
               </Form.Group>
             </Col>
           </Row>
-
-          {/* Advanced Search Toggle */}
-          <div className="mt-4">
-            <Button
-              variant="link"
-              className="text-decoration-none p-0"
-              onClick={() => setShowAdvanced(!showAdvanced)}
-            >
-              <span className="d-flex align-items-center gap-2">
-                {showAdvanced ? '▲' : '▼'}
-                Advanced Search Options
-              </span>
-            </Button>
-            
-            {showAdvanced && (
-              <div className="advanced-search mt-3 p-3 border rounded">
-                <Row className="g-3">
-                  <Col md={6}>
-                    <Form.Group>
-                      <Form.Label>Date Range</Form.Label>
-                      <Form.Control type="date" />
-                    </Form.Group>
-                  </Col>
-                  <Col md={6}>
-                    <Form.Group>
-                      <Form.Label>Rating (Minimum)</Form.Label>
-                      <Form.Select>
-                        <option>Any Rating</option>
-                        <option>4+ Stars</option>
-                        <option>3+ Stars</option>
-                        <option>2+ Stars</option>
-                      </Form.Select>
-                    </Form.Group>
-                  </Col>
-                </Row>
-              </div>
-            )}
-          </div>
         </Form>
       </Modal.Body>
 

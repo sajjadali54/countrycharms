@@ -5,6 +5,7 @@ import { Modal, Button } from 'react-bootstrap';
 import { X, Calendar, Tag } from 'react-bootstrap-icons';
 
 import getImage from '../../data/images';
+import { getImageUrl } from '../../data/api';
 
 function CompletePost({ post, onClose }) {
   return (
@@ -14,7 +15,7 @@ function CompletePost({ post, onClose }) {
       centered
       size="lg"
       className="complete-post-modal"
-      backdrop="static"
+      aria-labelledby="complete-post-title"
     >
       <Modal.Header className="modal-header-custom">
         <div className="d-flex justify-content-between align-items-center w-100">
@@ -31,6 +32,7 @@ function CompletePost({ post, onClose }) {
           <Button
             variant="link"
             onClick={onClose}
+            aria-label="Close"
             className="close-btn-custom p-0"
           >
             <X size={24} color="white" />
@@ -41,13 +43,17 @@ function CompletePost({ post, onClose }) {
       <Modal.Body className="modal-body-custom">
         <div className="modal-image-container">
           <img
-            src={post.image || getImage(post.id, post.category)}
-            alt={post.title}
+            src={post.image ? getImageUrl(post.image) : getImage(post.id, post.category)}
+            alt=""
             className="modal-image"
           />
         </div>
         
-        <h2 className="modal-title-custom mb-4">{post.title}</h2>
+        <h2 id="complete-post-title" className="modal-title-custom mb-2">{post.title}</h2>
+        <p className="text-muted mb-4">
+          {[post.city, post.country].filter(Boolean).join(', ')}
+          {post.name && ` · Shared by ${post.name}`}
+        </p>
         
         <div className="post-content">
           {post.body.split('\n').map((paragraph, index) => (

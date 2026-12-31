@@ -21,9 +21,8 @@ import {PLACE, FOOD, HOTEL, ALL} from '../../data/utils.js';
 
 import './Header.css';
 
-function Header({ setAddPost, setShowSearch, onCatClick }) {
+function Header({ setAddPost, setShowSearch, onCatClick, activeCategory }) {
   const [scrolled, setScrolled] = useState(false);
-  const [activeCategory, setActiveCategory] = useState('All');
 
   useEffect(() => {
 
@@ -34,11 +33,6 @@ function Header({ setAddPost, setShowSearch, onCatClick }) {
     window.addEventListener('scroll', handleScroll);
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
-
-  const handleCategoryClick = (category) => {
-    setActiveCategory(category);
-    onCatClick(category);
-  };
 
   const categories = [
     { name: ALL, icon: <Hospital size={18} className="me-2" />, label: 'Home' },
@@ -77,7 +71,7 @@ function Header({ setAddPost, setShowSearch, onCatClick }) {
                 className={`nav-link-category ${
                   activeCategory === category.name ? 'active' : ''
                 }`}
-                onClick={() => handleCategoryClick(category.name)}
+                onClick={() => onCatClick(category.name)}
               >
                 <span className="category-content">
                   {category.icon}

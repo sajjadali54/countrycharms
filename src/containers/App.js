@@ -1,4 +1,5 @@
 import { Component } from "react";
+import { Link } from "react-router-dom";
 
 import { ToastContainer, toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
@@ -6,16 +7,11 @@ import 'react-toastify/dist/ReactToastify.css';
 import ErrorBoundry from "../components/ErrorBoundry";
 import Scroll from "../components/Scroll";
 import Pagination from "../components/pagination";
-import { paginate } from "../data/paginate";
-import {
-  getFiltered,
-  populate,
-  addPost,
-  searchPosts,
-} from "./../data/posts";
+import { addPost, fetchPosts, NO_FILTERS, PAGE_SIZE } from "./../data/posts";
 import {ALL} from '../data/utils.js';
 import Header from "../components/header/Header";
 import PostsList from "../components/post/PostsList";
+import PostsSkeleton from "../components/post/PostsSkeleton";
 
 import AddPost from "./AddPost";
 import "./App.css";
@@ -24,41 +20,38 @@ import SearchPost from "./SearchPost";
 class App extends Component {
   state = {
     posts: [],
-    allPosts: [], // Keep original posts separate
+    count: 0,
+    filters: NO_FILTERS,
+    currentPage: 1,
     showSearch: false,
     showAddPost: false,
-    currentPage: 1,
-    pageSize: 9,
-    activeCategory: ALL,
     loading: true,
-    searchResultsCount: 0,
+    error: null,
   };
 
   componentDidMount() {
-    this.initializePosts();
+    this.loadPosts(NO_FILTERS, 1);
   }
 
-  initializePosts = async () => {
-    this.setState({ loading: true });
-    
+  componentWillUnmount() {
+    this.controller?.abort();
+  }
+
+  // The server filters and paginates, so we only download the posts on screen
+  loadPosts = async (filters, page) => {
+    // Cancel the previous request so a slow, older answer cannot replace a newer one
+    this.controller?.abort();
+    const controller = new AbortController();
+    this.controller = controller;
+    this.setState({ filters, currentPage: page, loading: true, error: null });
+
     try {
-      const { allPosts, count } = await populate();
-      this.allPosts = allPosts;
-      this.count = count;
-
-      this.setState({
-        posts: allPosts,
-        allPosts: allPosts, // Store original posts
-        loading: false,
-        searchResultsCount: allPosts.length,
-        currentPage: 1,
-      });
-
-      toast.success(`${count} posts loaded successfully!`);
+      const { posts, count } = await fetchPosts(filters, page, controller.signal);
+      if (controller.signal.aborted) return;
+      this.setState({ posts, count, loading: false });
     } catch (error) {
-      this.setState({ loading: false });
-      toast.error('Failed to load posts. Please try again.');
-      console.error('Error loading posts:', error);
+      if (controller.signal.aborted) return;
+      this.setState({ loading: false, error: error.message });
     }
   };
 
@@ -76,98 +69,101 @@ class App extends Component {
     }));
   };
 
+  // "Home" clears everything; other categories keep the current search
   handleOnItemSelect = (category) => {
-    let filteredPosts;
-    
-    if (category === ALL) {
-      filteredPosts = this.allPosts;
-    } else {
-      filteredPosts = getFiltered(category);
-    }
-
-    this.setState({
-      posts: filteredPosts,
-      currentPage: 1,
-      activeCategory: category,
-      searchResultsCount: filteredPosts.length,
-    });
-
-    toast.info(`${category} posts loaded (${filteredPosts.length} items)`);
+    const filters = category === ALL ? NO_FILTERS : { ...this.state.filters, category };
+    this.loadPosts(filters, 1);
   };
 
-  handleSearch = async (searchObj) => {
-    try {
-      const filteredPosts = await searchPosts(searchObj);
-      this.setState({
-        posts: filteredPosts,
-        currentPage: 1,
-        showSearch: false,
-        searchResultsCount: filteredPosts.length,
-      });
-      if (filteredPosts.length === 0) {
-        toast.warning('No posts found matching your search criteria.');
-      } else {
-        toast.success(`Found ${filteredPosts.length} posts matching your search.`);
-      }
-    } catch (error) {
-      toast.error('Search failed. Please try again.');
-      console.error('Error searching posts:', error);
-    }
+  handleSearch = (filters) => {
+    this.setState({ showSearch: false });
+    this.loadPosts({ ...filters, search: filters.search.trim() }, 1);
   };
 
-  handleClearSearch = () => {
-    this.setState({
-      posts: this.allPosts,
-      currentPage: 1,
-      activeCategory: 'All',
-      searchResultsCount: this.allPosts.length,
-    });
-    
-    toast.info('Search cleared. Showing all posts.');
+  handleRemoveFilter = (name) => {
+    const filters = { ...this.state.filters, [name]: NO_FILTERS[name] };
+    if (name === 'country') filters.city = '';
+    this.loadPosts(filters, 1);
   };
 
+  // Errors go back to the Add Post form, which shows them next to the fields
   handleAdd = async (postData) => {
-    try {
-      const updatedPosts = await addPost(postData);
-      
-      // Update both current posts and all posts
-      this.allPosts = updatedPosts;
-      
-      this.setState({
-        posts: updatedPosts,
-        allPosts: updatedPosts,
-        showAddPost: false,
-        searchResultsCount: updatedPosts.length,
-        currentPage: 1,
-      });
-
-      toast.success('Post added successfully! 🎉');
-    } catch (error) {
-      toast.error('Failed to add post. Please try again.');
-      console.error('Error adding post:', error);
-      throw error;
-    }
+    await addPost(postData);
+    this.setState({ showAddPost: false });
+    toast.success('Thank you! Your post will appear once a moderator approves it.', {
+      autoClose: 6000,
+    });
   };
 
   handlePageChange = (page) => {
-    this.setState({
-      currentPage: page,
-    });
-    
-    // Smooth scroll to top when changing pages
-    window.scrollTo({ top: 200, behavior: 'smooth' });
+    this.loadPosts(this.state.filters, page);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  renderContent() {
-    const { posts, currentPage, pageSize, loading, searchResultsCount } = this.state;
-    
-    if (loading) {
-      return (
-        <div className="loading-container">
-          <div className="spinner-border text-primary" role="status">
-            <span className="visually-hidden">Loading...</span>
+  renderSummary() {
+    const { filters, count, currentPage, loading, error } = this.state;
+    const active = Object.entries(filters).filter(([name, value]) => value !== NO_FILTERS[name]);
+    const first = (currentPage - 1) * PAGE_SIZE + 1;
+    const last = Math.min(currentPage * PAGE_SIZE, count);
+
+    return (
+      <div className="results-summary mb-4">
+        <div className="container d-flex flex-wrap justify-content-between align-items-center gap-2">
+          <div>
+            <h1 className="h5 mb-0">
+              {filters.category === ALL ? 'All Posts' : `${filters.category} Posts`}
+            </h1>
+            <small className="text-muted" aria-live="polite">
+              {loading && 'Loading...'}
+              {!loading && !error && (count ? `Showing ${first}–${last} of ${count} posts` : 'No posts found')}
+            </small>
           </div>
-          <p className="mt-3">Loading posts...</p>
+          {active.length > 0 && (
+            <div className="d-flex flex-wrap gap-2">
+              {active.map(([name, value]) => (
+                <button
+                  key={name}
+                  type="button"
+                  className="btn btn-outline-secondary btn-sm rounded-pill"
+                  onClick={() => this.handleRemoveFilter(name)}
+                  aria-label={`Remove filter: ${value}`}
+                >
+                  {value} <span aria-hidden="true">×</span>
+                </button>
+              ))}
+              <button
+                type="button"
+                className="btn btn-link btn-sm"
+                onClick={() => this.loadPosts(NO_FILTERS, 1)}
+              >
+                Clear all
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  renderContent() {
+    const { posts, count, filters, currentPage, loading, error } = this.state;
+
+    if (loading) return <PostsSkeleton count={PAGE_SIZE} />;
+
+    if (error) {
+      return (
+        <div className="no-posts-container">
+          <div className="empty-state" role="alert">
+            <div className="empty-state-icon" aria-hidden="true">⚠️</div>
+            <h2 className="h3">We couldn't load the posts</h2>
+            <p>{error}</p>
+            <button
+              className="btn btn-primary mt-3"
+              onClick={() => this.loadPosts(filters, currentPage)}
+            >
+              Try Again
+            </button>
+          </div>
         </div>
       );
     }
@@ -176,93 +172,49 @@ class App extends Component {
       return (
         <div className="no-posts-container">
           <div className="empty-state">
-            <div className="empty-state-icon">📝</div>
-            <h3>No posts found</h3>
+            <div className="empty-state-icon" aria-hidden="true">📝</div>
+            <h2 className="h3">No posts found</h2>
             <p>Try changing your search criteria or add a new post!</p>
-            <button 
+            <button
               className="btn btn-primary mt-3"
-              onClick={this.handleClearSearch}
+              onClick={() => this.loadPosts(NO_FILTERS, 1)}
             >
-              Clear Search
+              Show All Posts
             </button>
           </div>
         </div>
       );
     }
 
-    const paginated = paginate(posts, currentPage, pageSize);
-
     return (
       <>
-        {/* Results Summary */}
-        <div className="results-summary mb-4">
-          <div className="container">
-            <div className="d-flex justify-content-between align-items-center">
-              <div>
-                <h5 className="mb-0">
-                  {this.state.activeCategory === ALL 
-                    ? 'All Posts' 
-                    : `${this.state.activeCategory} Posts`}
-                </h5>
-                <small className="text-muted">
-                  Showing {paginated.length} of {searchResultsCount} posts
-                </small>
-              </div>
-              {this.state.activeCategory !== ALL && (
-                <button 
-                  className="btn btn-outline-secondary btn-sm"
-                  onClick={() => this.handleOnItemSelect(ALL)}
-                >
-                  Show All
-                </button>
-              )}
-            </div>
-          </div>
+        <PostsList posts={posts} />
+        <div className="container mt-5">
+          <Pagination
+            itemsCount={count}
+            currentPage={currentPage}
+            pageSize={PAGE_SIZE}
+            onPageChange={this.handlePageChange}
+          />
         </div>
-
-        {/* Posts List */}
-        <PostsList posts={paginated} />
-
-        {/* Pagination - Bottom */}
-        {posts.length > pageSize && (
-          <div className="container mt-5">
-            <Pagination
-              itemsCount={posts.length}
-              currentPage={currentPage}
-              pageSize={pageSize}
-              onPageChange={this.handlePageChange}
-            />
-          </div>
-        )}
       </>
     );
   }
 
   render() {
-    const { showSearch, showAddPost, activeCategory } = this.state;
+    const { showSearch, showAddPost, filters } = this.state;
 
     return (
       <div className="app-container">
         {/* Toast Notifications */}
-        <ToastContainer 
-          position="top-right"
-          autoClose={3000}
-          hideProgressBar={false}
-          newestOnTop
-          closeOnClick
-          rtl={false}
-          pauseOnFocusLoss
-          draggable
-          pauseOnHover
-          theme="light"
-        />
+        <ToastContainer position="top-right" autoClose={3000} newestOnTop theme="light" />
 
         {/* Header */}
         <Header
           setShowSearch={this.handleShowSearch}
           setAddPost={this.handleAddPost}
           onCatClick={this.handleOnItemSelect}
-          activeCategory={activeCategory}
+          activeCategory={filters.category}
         />
 
         {/* Main Content */}
@@ -277,6 +229,7 @@ class App extends Component {
           {/* Search Modal */}
           <SearchPost
             trigger={showSearch}
+            filters={filters}
             onSearchClick={this.handleSearch}
             onClose={this.handleShowSearch}
           />
@@ -285,6 +238,7 @@ class App extends Component {
           <Scroll>
             <ErrorBoundry>
               <div className="container py-4">
+                {this.renderSummary()}
                 {this.renderContent()}
               </div>
             </ErrorBoundry>
@@ -296,6 +250,7 @@ class App extends Component {
           <div className="container">
             <p className="mb-0">
               © {new Date().getFullYear()} Country Charm. Discover hidden gems around the world.
+              {' '}<Link to="/moderation" className="text-white">Moderator login</Link>
             </p>
           </div>
         </footer>

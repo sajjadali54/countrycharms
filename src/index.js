@@ -1,17 +1,25 @@
-import React from "react";
+import React, { StrictMode, Suspense, lazy } from "react";
 import ReactDOM from "react-dom/client";
-import { BrowserRouter } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 
 import "./index.css";
 import App from "./containers/App";
 import reportWebVitals from "./reportWebVitals";
-import { StrictMode } from "react";
+
+// Visitors never download the moderation page unless they open it
+const Moderation = lazy(() => import("./containers/Moderation"));
 
 const root = ReactDOM.createRoot(document.getElementById("root"));
 root.render(
   <StrictMode>
-    <BrowserRouter>
-      <App />
+    <BrowserRouter basename={process.env.PUBLIC_URL}>
+      <Suspense fallback={<p className="text-center py-5">Loading...</p>}>
+        <Routes>
+          <Route path="/" element={<App />} />
+          <Route path="/moderation" element={<Moderation />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </Suspense>
     </BrowserRouter>
   </StrictMode>
 );
