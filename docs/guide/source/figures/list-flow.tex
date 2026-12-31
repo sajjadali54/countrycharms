@@ -1,0 +1,19 @@
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \foreach \x/\i/\t in {0/react/Browser,4.8/express/Express,9.6/redis/Redis,14.4/mongodb/MongoDB}{
+    \node at (\x,0.75) {\logo[0.8cm]{\i}};
+    \node[font=\sffamily\small\bfseries] at (\x,0) {\t};
+    \draw[draw=black!30,dashed] (\x,-0.3) -- (\x,-7.2);
+  }
+  \draw[link] (0,-0.9) -- node[tag] {GET /api/posts?country=Japan} (4.8,-0.9);
+  \draw[link] (4.8,-1.7) -- node[tag] {is this list cached?} (9.6,-1.7);
+  \draw[fill=charmsoft,draw=none,rounded corners=3pt] (-0.7,-2.1) rectangle (15.1,-3.5);
+  \node[font=\sffamily\scriptsize\bfseries,text=charm,anchor=west] at (10.5,-2.8) {Found: MongoDB is not asked};
+  \draw[weblink] (9.6,-2.55) -- node[tag=charmsoft] {the stored list} (4.8,-2.55);
+  \draw[weblink] (4.8,-3.05) -- node[tag=charmsoft] {JSON} (0,-3.05);
+  \draw[fill=gold!18,draw=none,rounded corners=3pt] (-0.7,-3.8) rectangle (15.1,-7);
+  \node[font=\sffamily\scriptsize\bfseries,text=clay,anchor=west] at (-0.5,-4.15) {Not found};
+  \draw[link] (4.8,-4.4) -- node[tag=gold!18,pos=0.25] {find the page + count} (14.4,-4.4);
+  \draw[weblink] (14.4,-5.1) -- node[tag=gold!18,pos=0.75] {9 posts, public fields only} (4.8,-5.1);
+  \draw[link] (4.8,-5.8) -- node[tag=gold!18] {keep for 60 seconds} (9.6,-5.8);
+  \draw[weblink] (4.8,-6.5) -- node[tag=gold!18] {JSON} (0,-6.5);
+\end{tikzpicture}

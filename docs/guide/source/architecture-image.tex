@@ -1,0 +1,9 @@
+% The architecture picture on its own, for a website. Build: latexmk -pdf -outdir=build architecture-image.tex
+\documentclass[border=12pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,graphicx,xcolor}
+\input{diagram-style}
+\graphicspath{{icons/}}
+\begin{document}
+\input{figures/architecture}
+\end{document}

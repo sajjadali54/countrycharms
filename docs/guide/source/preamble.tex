@@ -1,0 +1,70 @@
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern,microtype}
+\usepackage[margin=2.5cm,headheight=14pt]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx,xcolor}
+\usepackage{array,booktabs,tabularx}
+\usepackage{enumitem,titlesec,fancyhdr,caption,float,etoolbox}
+\usepackage{listings}
+\usepackage[most]{tcolorbox}
+\usepackage{xurl}
+\input{diagram-style}
+\usepackage[hidelinks,bookmarksnumbered]{hyperref}
+
+\hypersetup{
+  pdftitle={Country Charm -- Project Documentation},
+  pdfauthor={Sajjad Ali},
+  colorlinks=true, linkcolor=charm, urlcolor=clay,
+}
+\newcommand{\repo}{https://github.com/sajjadali54/countrycharms}
+\graphicspath{{icons/}{../../screenshots/}}
+
+% Text
+\DisableLigatures[-]{family=tt*} % keeps "--" in commands as two dashes
+\frenchspacing
+\BeforeBeginEnvironment{tabularx}{\par\smallskip}
+\AfterEndEnvironment{tabularx}{\par\smallskip}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\setlist{itemsep=3pt,topsep=3pt,parsep=0pt}
+\emergencystretch=2em
+\renewcommand{\arraystretch}{1.2}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\code}[1]{\texttt{#1}}
+\captionsetup{font=small,labelfont={bf,color=charm}}
+\setcounter{tocdepth}{1}
+
+% Headings
+\titleformat{\chapter}[display]
+  {\bfseries\color{charm}}{\large\color{clay}Chapter \thechapter}{4pt}{\Huge}
+\titlespacing*{\chapter}{0pt}{-28pt}{16pt}
+\titlespacing*{\section}{0pt}{14pt plus 3pt minus 3pt}{5pt}
+\titlespacing*{\subsection}{0pt}{10pt plus 2pt minus 2pt}{3pt}
+\titleformat{\section}{\Large\bfseries\color{charm}}{\thesection}{0.8em}{}
+\titleformat{\subsection}{\large\bfseries\color{clay}}{\thesubsection}{0.8em}{}
+
+% Header and footer
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{charm}Country Charm -- Project Documentation}
+\fancyhead[R]{\small\thepage}
+\fancyfoot[C]{\small\href{\repo}{\color{gray}github.com/sajjadali54/countrycharms}}
+\fancypagestyle{plain}{\fancyhf{}\renewcommand{\headrulewidth}{0pt}\fancyfoot[C]{\small\thepage}}
+
+% Boxes: "note" explains, "watch" points out a limit or trade-off
+\newtcolorbox{note}{colback=charmsoft,colframe=charm!70,boxrule=0.5pt,arc=2pt,
+  left=9pt,right=9pt,top=6pt,bottom=6pt,before skip=9pt,after skip=9pt}
+\newtcolorbox{watch}{colback=gold!14,colframe=gold!90!black,boxrule=0.5pt,arc=2pt,
+  left=9pt,right=9pt,top=6pt,bottom=6pt,before skip=9pt,after skip=9pt}
+
+\lstset{basicstyle=\ttfamily\small,backgroundcolor=\color{charmsoft!45},
+  frame=single,rulecolor=\color{charm!25},framesep=6pt,xleftmargin=7pt,xrightmargin=7pt,
+  breaklines=true,columns=fullflexible,keepspaces=true,showstringspaces=false,
+  aboveskip=8pt,belowskip=8pt}
+
+\newcommand{\screenshot}[3][\textwidth]{%
+  \begin{figure}[H]\centering
+  {\setlength{\fboxsep}{0pt}\color{black!20}\fbox{\includegraphics[width=#1]{#2}}}
+  \caption{#3}\end{figure}}

@@ -1,0 +1,12 @@
+\begin{tikzpicture}[
+  stage/.style={card,minimum height=1.55cm,inner sep=5pt},
+]
+  \newcommand{\stepbox}[3]{\begin{minipage}{3.2cm}\centering\sffamily{\small\bfseries\color{charm}#1. #2}\\[2pt]{\scriptsize\color{black!65}#3\par}\end{minipage}}
+  \node[stage] (a) at (0,0) {\stepbox{1}{Rate limit}{20 posts per 15 minutes}};
+  \node[stage] (b) at (5.6,0) {\stepbox{2}{Save photos}{type, size and count checked; random names}};
+  \node[stage] (c) at (11.2,0) {\stepbox{3}{Check content}{first bytes must be a real image}};
+  \node[stage] (d) at (11.2,-2.9) {\stepbox{4}{Check fields}{one message per wrong field}};
+  \node[stage] (e) at (5.6,-2.9) {\stepbox{5}{Store the post}{MongoDB, with an owner for members}};
+  \node[stage] (f) at (0,-2.9) {\stepbox{6}{Clear the cache}{the post shows at once}};
+  \draw[link] (a)--(b); \draw[link] (b)--(c); \draw[link] (c)--(d); \draw[link] (d)--(e); \draw[link] (e)--(f);
+\end{tikzpicture}

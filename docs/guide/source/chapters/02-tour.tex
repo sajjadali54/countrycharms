@@ -1,0 +1,45 @@
+\chapter{A Tour of the App}
+
+\section{Finding Stories}
+
+The home page combines keyword search, categories, filters for country and city, and three sort orders: newest, most trusted and most discussed. Active filters appear as chips that can be removed one by one.
+
+\screenshot[0.76\textwidth]{home.png}{The home page. Posts without a photo show a drawn scene instead of an empty box.}
+
+\clearpage
+\section{Stories on a Map}
+
+The map shows every story that has an exact location. It uses the same filters as the list, so switching between the two keeps the search. Stories about the same spot share one pin.
+
+\screenshot[0.62\textwidth]{map.png}{The world map with one pin for each spot.}
+
+\section{Reading a Story}
+
+A story page shows the photos, the rating, a map, the readers' verdict on its accuracy, comments with replies, and other stories from the same country. Members can also save a story to a private list.
+
+\screenshot[0.56\textwidth]{story.png}{A story page.}
+
+\section{Sharing an Experience}
+
+The form is one compact card. Typing a place shows suggestions on a map, and picking one fills in the country, the city and often the type. The title is optional: without one, the first sentence of the review is used. The text is kept as a draft if the page is refreshed.
+
+\screenshot[0.64\textwidth]{share.png}{The share form after a place has been picked.}
+
+\section{Who Can Do What}
+
+\begin{tabularx}{\textwidth}{@{}Ycc@{}}
+\toprule
+\textbf{Action} & \textbf{Guest} & \textbf{Member} \\
+\midrule
+Read, search and use the map & \checkmark & \checkmark \\
+Publish a story with photos & \checkmark & \checkmark \\
+Edit or delete own stories & -- & \checkmark \\
+Vote on whether someone else's story is accurate & -- & \checkmark \\
+Comment and reply & -- & \checkmark \\
+Save stories to a private list & -- & \checkmark \\
+\bottomrule
+\end{tabularx}
+
+\begin{watch}
+\textbf{A deliberate trade-off:} guests can publish, but nobody owns a guest's story, so it cannot be changed later. The form says so before they post.
+\end{watch}

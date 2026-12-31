@@ -4,6 +4,8 @@ A community travel site where people share honest reviews of places, hotels and 
 
 Built with React, Express, MongoDB and Redis. The whole project runs on your computer with one command.
 
+**[Read the full guide (PDF)](docs/guide/Country_Charm.pdf)**: architecture, data model, security and API.
+
 ![Home page with search, categories and the latest stories](docs/screenshots/home.png)
 
 | Stories on a map | A story page |
@@ -73,10 +75,7 @@ These accounts exist only in your own local copy.
 
 ## How it works
 
-```
-Browser ──> web (nginx + React) ──> api (Express) ──> MongoDB   posts, accounts, sessions
-                                                 └──> Redis     cached post lists
-```
+![Architecture: the browser talks to nginx, which passes requests to the Express API with MongoDB, Redis and photo storage](docs/guide/architecture.png)
 
 Only the website is reachable from outside Docker. The API still works if Redis is down, just without the cache.
 

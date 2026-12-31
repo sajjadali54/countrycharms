@@ -1,0 +1,36 @@
+\chapter{How a Request Travels}
+
+\section{Loading a List}
+
+The server does all the filtering, searching and paging, so the browser only downloads the nine posts it shows.
+
+\begin{figure}[H]\centering
+\resizebox{\textwidth}{!}{\input{figures/list-flow}}
+\caption{A list is read from Redis when possible, and from MongoDB otherwise.}
+\end{figure}
+
+If someone changes a filter before the answer arrives, the browser cancels the older request. A slow answer can therefore never replace a newer one.
+
+\subsection*{Keeping the Cache Fresh}
+
+Cached lists expire after 60 seconds by default. They are also cleared at once when a post is added, changed or deleted, or receives a vote or a comment, because each of these can change what a list shows or how it is sorted. Personal answers, such as a story page with your own vote, are never cached.
+
+\section{Publishing a Story}
+
+\begin{figure}[H]\centering
+\resizebox{0.95\textwidth}{!}{\input{figures/publish-flow}}
+\caption{What the API does between pressing Share and the story being public.}
+\end{figure}
+
+If a later step refuses the post, its photos are deleted again, so rejected posts leave no files behind.
+
+\section{Voting}
+
+\begin{enumerate}
+  \item The API checks that the reader is logged in and did not write the story.
+  \item The vote is stored. A new answer replaces the earlier one, and a vote can also be taken back.
+  \item The post's trust score and ``disputed'' label are recalculated and stored on the post.
+  \item Cached lists are cleared, and the new totals are returned.
+\end{enumerate}
+
+Storing the score means a list can be sorted directly, without counting the votes of every post on every visit.

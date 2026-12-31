@@ -1,0 +1,51 @@
+\chapter{System Architecture}\label{ch:architecture}
+
+\section{The Big Picture}
+
+The project runs as \textbf{four containers} on a private Docker network. Only \code{web} can be reached from the browser. The API, the database and the cache have no open ports.
+
+\begin{figure}[H]\centering
+\resizebox{\textwidth}{!}{\input{figures/architecture}}
+\caption{The four containers, the photo storage and the two outside map services.}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{web} serves the built React files and passes \code{/api} and \code{/uploads} on to the API. The browser sees one website, so cookies work without special settings.
+  \item \textbf{api} holds all the rules: validation, accounts, ownership, votes, scores and uploads.
+  \item \textbf{mongo} is the source of truth. Sessions are stored here too, because the cache is optional.
+  \item \textbf{redis} keeps copies of public lists for a short time. Losing it costs speed, never data.
+  \item \textbf{Map services} are called straight from the browser. The API does not depend on them.
+\end{itemize}
+
+\clearpage
+\section{Technology Stack}
+
+\newcommand{\techrow}[4]{\logo[0.62cm]{#1} & \textbf{#2} & #3 & #4 \\[5pt]}
+\begin{tabularx}{\textwidth}{@{}>{\centering\arraybackslash}m{1cm}>{\raggedright\arraybackslash}m{3.3cm}>{\raggedright\arraybackslash}m{3.9cm}>{\raggedright\arraybackslash\hsize=\hsize}X@{}}
+\toprule
+& \textbf{Technology} & \textbf{Role} & \textbf{Why it fits} \\
+\midrule
+\techrow{react}{React 19}{User interface}{Pages built from small, reusable components}
+\techrow{reactrouter}{React Router 7}{Pages and addresses}{Keeps filters in the address, so links and Back work}
+\techrow{bootstrap}{Bootstrap 5}{Layout, forms, dialogs}{Solid base, restyled with the project's own colours and fonts}
+\techrow{leaflet}{Leaflet}{Maps}{Small, open source and needs no key}
+\techrow{nodejs}{Node.js 22}{Runs the API}{One language for the whole project, with a built-in test runner}
+\techrow{express}{Express 5}{Routes and middleware}{Errors in async routes reach the error handler by themselves}
+\techrow{mongoose}{Mongoose 9}{Data models}{Validates data and defines the indexes next to the fields}
+\techrow{mongodb}{MongoDB 7}{Database}{A post with its photo list and location is one document}
+\techrow{redis}{Redis 7}{Cache}{Repeated lists are answered without asking the database}
+\techrow{nginx}{nginx}{Web server and proxy}{Serves files, compresses them and hides the API behind one address}
+\techrow{docker}{Docker Compose}{Runs everything}{One command, with no Node.js or database to install}
+\bottomrule
+\end{tabularx}
+
+\section{Starting in the Right Order}
+
+The API, MongoDB and Redis each have a health check. Compose waits for MongoDB and Redis to be healthy before starting the API, and for the API to be healthy before starting the website. At startup the API then:
+
+\begin{enumerate}
+  \item connects to MongoDB, and stops if that fails;
+  \item tries Redis, and carries on without a cache if that fails;
+  \item adds the sample stories, only if the database is empty;
+  \item calculates scores for older posts that do not have them yet.
+\end{enumerate}

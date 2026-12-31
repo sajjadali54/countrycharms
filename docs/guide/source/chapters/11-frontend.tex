@@ -1,0 +1,52 @@
+\chapter{Frontend}
+
+\section{Pages}
+
+\begin{tabularx}{\textwidth}{@{}L{3.8cm}Y@{}}
+\toprule
+\textbf{Address} & \textbf{Page} \\
+\midrule
+\code{/} & Search, filters and the list of stories \\
+\code{/map} & The same stories on a world map \\
+\code{/posts/:id} & One story with votes and comments \\
+\code{/share} & The form for a new story \\
+\code{/posts/:id/edit} & The same form, filled in for its owner \\
+\code{/saved} & Your saved stories \\
+\code{/account} & Your own stories \\
+\code{/login} & Log in or create an account \\
+\bottomrule
+\end{tabularx}
+
+Every page except the home page is downloaded only when someone opens it.
+
+\section{Where State Lives}
+
+The project needs no state library, because each kind of state has one natural place:
+
+\begin{tabularx}{\textwidth}{@{}L{5cm}Y@{}}
+\toprule
+\textbf{State} & \textbf{Place} \\
+\midrule
+Filters, sorting, page number & The page address, so links and the Back button work \\
+Logged-in user & A React context, filled from the API when the app starts \\
+Unfinished story & \code{sessionStorage}, so a refresh does not lose the text \\
+\bottomrule
+\end{tabularx}
+
+\section{Design}
+
+\newcommand{\swatch}[3]{\begin{tikzpicture}[baseline=0]\node[fill=#1,draw=black!20,rounded corners=3pt,minimum width=2.5cm,minimum height=0.9cm] {};\node[font=\sffamily\scriptsize] at (0,-0.7) {#2};\node[font=\ttfamily\scriptsize,text=black!60] at (0,-1.05) {#3};\end{tikzpicture}}
+\begin{center}
+\swatch{charm}{Forest}{\#1F4D3A}\hfill\swatch{charmsoft}{Soft green}{\#E4EDE4}\hfill\swatch{clay}{Clay}{\#B04A2A}\hfill\swatch{gold}{Gold}{\#F2B35D}\hfill\swatch{cream}{Cream}{\#FAF7F0}
+\end{center}
+
+Colours and other styles are CSS variables in one file, which also restyles Bootstrap. Headings use Fraunces and text uses DM Sans. Both are part of the build.
+
+\section{Small Things That Matter}
+
+\begin{itemize}
+  \item \textbf{Loading and errors}: placeholder cards while loading, and a retry button if it fails.
+  \item \textbf{Back}: returning from a story restores the filters and the scroll position.
+  \item \textbf{Photos}: type and size are checked in the browser, with a preview, before anything is sent.
+  \item \textbf{Accessibility}: a skip link, labelled buttons, and messages that screen readers announce.
+\end{itemize}

@@ -1,0 +1,38 @@
+\chapter{Decisions and Limits}
+
+\section{Main Decisions}
+
+\begin{tabularx}{\textwidth}{@{}L{4.4cm}Y@{}}
+\toprule
+\textbf{Decision} & \textbf{Reason} \\
+\midrule
+No moderators & Removing posts needs trusted people and a way to appeal. A label from the readers is open, and works without either. \\
+Guests may publish & Every extra step loses people who have something to share. Accounts are asked for where they protect others, such as voting. \\
+Sessions instead of JWT & Logging out really ends the session, and page scripts never see a token. \\
+Sessions in MongoDB & Keeps Redis optional, and clearing the cache logs nobody out. \\
+Stored scores & Lists are read far more often than votes are cast, so the work is done once, when a vote arrives. \\
+Replies one level deep & Long nested threads are hard to read, especially on a phone. \\
+Free map services & Anyone can run the project without creating accounts or keys. \\
+\bottomrule
+\end{tabularx}
+
+\section{Known Limits}
+
+The project is made to be run locally. A public website would first need work on these points:
+
+\begin{itemize}
+  \item \textbf{Photo storage}: photos are on the server's disk. Several servers would need shared cloud storage.
+  \item \textbf{Email}: there is no email verification or password reset.
+  \item \textbf{HTTPS}: secure cookies are supported in production mode, but certificates and a server setup are not included.
+  \item \textbf{Visitor addresses}: nginx does not pass on each visitor's IP address, so in the Docker setup all visitors share the same rate limits.
+  \item \textbf{Search}: keywords are matched directly in the text, without a search index. A very large collection would need one.
+  \item \textbf{Spam}: only the rate limits and the disputed label work against it.
+\end{itemize}
+
+\section{Possible Next Steps}
+
+Password reset by email, smaller versions of large photos for faster lists, and automatic tests on every push with GitHub Actions.
+
+\section{Credits}
+
+Map data \textcopyright\ \href{https://www.openstreetmap.org/copyright}{OpenStreetMap contributors}. Place search by \href{https://photon.komoot.io}{Photon}. The technology logos come from Devicon and Simple Icons, and the photo icon from Bootstrap Icons. All logos belong to their owners and are used here only to identify the technologies.

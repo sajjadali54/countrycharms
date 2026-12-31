@@ -1,0 +1,43 @@
+\chapter{Project Structure}
+
+Frontend and backend are two separate Node.js projects in one repository.
+
+\begin{lstlisting}
+countrycharms/
+  countrycharm/         React frontend, nginx settings, Dockerfile
+  backend/              Express API, Dockerfile
+  docs/                 screenshots and this guide
+  docker-compose.yml    runs everything
+  README.md             quick start
+\end{lstlisting}
+
+\section{Backend}
+
+\begin{tabularx}{\textwidth}{@{}L{3.6cm}Y@{}}
+\toprule
+\textbf{Path} & \textbf{Responsibility} \\
+\midrule
+\code{server.js} & Connects to MongoDB and Redis, then starts the app. \\
+\code{app.js} & Middleware, routes and one shared error handler. Kept apart from \code{server.js} so tests can start the app themselves. \\
+\code{routes/} & \code{posts}, \code{discussion} (votes, comments, saving), \code{auth} and \code{account}. \\
+\code{middleware/} & Sessions, login checks and photo uploads. \\
+\code{models/} & \code{Post}, \code{Comment}, \code{Reaction}, \code{Saved} and \code{User}. \\
+\code{utils/} & Cache, page numbers, passwords, public fields, scores and validation. \\
+\code{data/} & 22 sample stories and two demo accounts. \\
+\code{test/} & API tests. \\
+\bottomrule
+\end{tabularx}
+
+\section{Frontend}
+
+\begin{tabularx}{\textwidth}{@{}L{3.6cm}Y@{}}
+\toprule
+\textbf{Path in} \code{src/} & \textbf{Responsibility} \\
+\midrule
+\code{index.js} & All page routes. \\
+\code{index.css} & Colours, fonts, corners and shadows as CSS variables. \\
+\code{containers/} & One file per page, plus the share form and the filter dialog. \\
+\code{components/} & Smaller parts: header, hero, post cards, story, map and stars. \\
+\code{data/} & Everything that talks to a server. Components never call \code{fetch} themselves. \\
+\bottomrule
+\end{tabularx}

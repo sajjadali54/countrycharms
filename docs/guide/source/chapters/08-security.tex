@@ -1,0 +1,51 @@
+\chapter{Security and Privacy}\label{ch:security}
+
+\begin{note}
+\textbf{The guiding rule:} the browser is never trusted. Buttons are hidden for convenience, but the API checks every login, owner and value again.
+\end{note}
+
+\section{Accounts and Sessions}
+
+\begin{itemize}
+  \item \textbf{Passwords} are hashed with scrypt and a random salt for each account. The hash is left out of database queries unless the login code asks for it.
+  \item \textbf{Sessions} use a cookie that page scripts cannot read (\code{HttpOnly}) and that other sites cannot send along with their own POST requests (\code{SameSite=Lax}). No login token is kept in browser storage.
+  \item \textbf{A fresh session ID} is created at every login, which prevents session fixation.
+  \item \textbf{Unknown emails} get the same message as wrong passwords, after the same amount of work, so the login form does not reveal who has an account.
+\end{itemize}
+
+\section{Ownership and Privacy}
+
+Only the writer can edit or delete a post or comment. Trying it on someone else's gives the same ``not found'' answer as something that does not exist.
+
+Public answers are built from a \textbf{list of allowed fields}. A new field stays private until someone adds it to that list, which is safer than remembering to remove private ones. Emails and account IDs are not on it.
+
+\section{Uploads}
+
+\begin{itemize}
+  \item Up to five photos of 5\,MB each: JPG, PNG, GIF or WebP.
+  \item The first bytes of each file must match its type, so a script renamed to \code{.jpg} is refused.
+  \item Files get random names, and the extension comes from the server's own list.
+  \item Image addresses sent by a client are ignored, so a post cannot load a picture from another website.
+\end{itemize}
+
+\clearpage
+\section{Limits and Headers}
+
+\begin{tabularx}{\textwidth}{@{}Yl@{}}
+\toprule
+\textbf{Action} & \textbf{Limit per IP address} \\
+\midrule
+Failed logins & 10 per 15 minutes \\
+New accounts & 10 per hour \\
+New posts & 20 per 15 minutes \\
+New comments & 20 per 15 minutes \\
+Votes, saving stories, comment edits & 60 per 15 minutes each \\
+\bottomrule
+\end{tabularx}
+
+\begin{itemize}
+  \item \textbf{Other websites} are refused with status 403. Together with the cookie settings, this protects against cross-site request forgery.
+  \item \textbf{Helmet} adds security headers to the API's answers.
+  \item \textbf{Search text} is escaped before it reaches a database query, so special characters are treated as plain text.
+  \item \textbf{Unexpected errors} are logged on the server, and the visitor sees only a general message.
+\end{itemize}

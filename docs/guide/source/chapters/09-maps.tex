@@ -1,0 +1,34 @@
+\chapter{Maps and Place Search}
+
+\begin{center}
+\logo[1cm]{leaflet}\hspace{1cm}\logo[1cm]{openstreetmap}\hspace{1cm}\logo[1cm]{komoot}
+\end{center}
+
+Leaflet draws the maps, OpenStreetMap provides the map pictures, and Photon (hosted by Komoot) turns typed text into places. All three are free to use without an API key, so the project runs straight after cloning.
+
+\section{From Typing to a Pin}
+
+\begin{enumerate}
+  \item The form waits until the writer pauses for 400 milliseconds, after at least three letters. This keeps the use of the free service fair.
+  \item Up to five suggestions appear in a list and as pins on a small map.
+  \item Picking one fills in the address, city and country. If the place is clearly a restaurant, a hotel or a sight, the type is suggested as well.
+  \item The pin can be dragged to the exact spot, or removed.
+\end{enumerate}
+
+If the writer then changes the address text, the pin is cleared, so the map never shows a different place than the text.
+
+\section{Use My Location}
+
+The browser's position is requested only when someone presses the button, and the browser asks for permission as well. The position is sent to Photon to find the nearest address.
+
+\section{When the Service Is Down}
+
+Picking a place is optional. If the search fails, the form says so, and the writer can type the address and choose the country by hand.
+
+\begin{note}
+\textbf{Privacy:} typed places go to Photon, and the form says this under the field.
+\end{note}
+
+\section{The World Map}
+
+The map page receives only the fields a pin and its card need, without the review text, for up to 500 stories. Positions that match to four decimals, which is about ten metres, share one pin that lists all their stories. The map library is downloaded only when a page shows a map, so it does not slow down the home page.

@@ -1,0 +1,39 @@
+\chapter{Testing and Error Handling}
+
+\section{Automated Tests}
+
+\begin{tabularx}{\textwidth}{@{}L{2.4cm}L{4.8cm}Y@{}}
+\toprule
+\textbf{Part} & \textbf{Tools} & \textbf{What is covered} \\
+\midrule
+API\newline 24 tests & Node's own test runner and a separate test database & Ownership, privacy, voting, the disputed label, comments, uploads, sorting, saved stories, login \\
+\addlinespace
+Frontend\newline 35 tests & Jest and React Testing Library & Filters, the share form, place search, story page, map, account pages \\
+\bottomrule
+\end{tabularx}
+
+Run \code{npm test} in \code{backend} or \code{countrycharm}. The API tests need MongoDB and use their own database, so they never touch normal data.
+
+The most valuable tests check what must \emph{not} happen:
+
+\begin{itemize}
+  \item a story page never shows private fields;
+  \item members cannot change someone else's post or comment;
+  \item a file that only pretends to be an image is refused;
+  \item the sample stories never overwrite existing data.
+\end{itemize}
+
+\section{When Something Fails}
+
+\begin{tabularx}{\textwidth}{@{}L{5cm}Y@{}}
+\toprule
+\textbf{Problem} & \textbf{What happens} \\
+\midrule
+Redis is down & Lists come from MongoDB, and the problem is logged \\
+MongoDB is down at startup & The API logs the error and stops \\
+The API cannot be reached & The page explains it, and the list offers a retry button \\
+Place search is down & The address can still be typed by hand \\
+A photo cannot be loaded & The post shows a drawn scene instead \\
+A form value is wrong & A message appears next to the field \\
+\bottomrule
+\end{tabularx}

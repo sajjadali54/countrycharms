@@ -1,0 +1,24 @@
+% Colours and shapes shared by the guide and the stand-alone architecture picture
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,shadows,fit,backgrounds}
+\definecolor{charm}{HTML}{1F4D3A}
+\definecolor{charmsoft}{HTML}{E4EDE4}
+\definecolor{clay}{HTML}{B04A2A}
+\definecolor{gold}{HTML}{F2B35D}
+\definecolor{cream}{HTML}{FAF7F0}
+\definecolor{dockerblue}{HTML}{2496ED}
+
+\newcommand{\logo}[2][0.9cm]{\raisebox{\dimexpr-0.5\height+0.5ex}{\includegraphics[height=#1]{#2}}}
+% \cardtext{width}{title}{small text}
+\newcommand{\cardtext}[3]{\begin{minipage}{#1}\raggedright\sffamily
+  {\small\bfseries #2}\\[1pt]{\scriptsize\color{black!65}#3\par}\end{minipage}}
+
+\tikzset{
+  card/.style={draw=charm!55,fill=white,rounded corners=5pt,inner sep=7pt,line width=0.6pt,
+    drop shadow={opacity=0.13,shadow xshift=0.5pt,shadow yshift=-1.5pt}},
+  outside/.style={card,draw=black!35,dashed},
+  link/.style={-{Stealth[length=6pt]},line width=0.9pt,draw=charm},
+  weblink/.style={link,draw=black!50,dashed},
+  tag/.style={font=\sffamily\scriptsize,fill=#1,inner sep=2pt,text=black!80,align=center},
+  tag/.default=white,
+}

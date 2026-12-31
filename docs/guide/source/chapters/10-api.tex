@@ -1,0 +1,95 @@
+\chapter{HTTP API}
+
+All paths below start with \code{/api}. Data is sent as JSON, except for posts, which use form data because they carry photos. ``Member'' means a login is needed, and ``Owner'' means only the writer may do it.
+
+\newcommand{\apihead}{\toprule \textbf{Method} & \textbf{Path} & \textbf{Who} & \textbf{Purpose} \\ \midrule}
+
+\section{Posts}
+
+\begin{tabularx}{\textwidth}{@{}L{1.6cm}L{5cm}L{1.6cm}Y@{}}
+\apihead
+GET & \code{/posts} & Anyone & A page of posts \\
+GET & \code{/posts/map} & Anyone & Posts that have a pin \\
+GET & \code{/posts/:id} & Anyone & One post, its votes and related posts \\
+POST & \code{/posts} & Anyone & Publish a post \\
+GET & \code{/account/posts} & Member & Your own posts \\
+PUT & \code{/account/posts/:id} & Owner & Edit a post and its photos \\
+DELETE & \code{/account/posts/:id} & Owner & Delete a post \\
+\bottomrule
+\end{tabularx}
+
+\code{GET /posts} accepts these values, in any combination:
+
+\begin{tabularx}{\textwidth}{@{}L{3.6cm}Y@{}}
+\toprule
+\textbf{Value} & \textbf{Meaning} \\
+\midrule
+\code{category} & \code{Place}, \code{Hotel} or \code{Food} \\
+\code{country}, \code{city} & Exact name. Upper and lower case do not matter for the city \\
+\code{search} & Text to find in the title, review, address or tags \\
+\code{sort} & \code{newest}, \code{trusted} or \code{discussed} \\
+\code{page}, \code{limit} & Page number, and posts per page up to 100 \\
+\bottomrule
+\end{tabularx}
+
+\section{Votes, Comments and Saved Stories}
+
+\begin{tabularx}{\textwidth}{@{}L{1.6cm}L{5cm}L{1.6cm}Y@{}}
+\apihead
+PUT & \code{/posts/:id/reaction} & Member & Vote \code{like} (accurate) or \code{dislike} (not accurate); \code{null} removes the vote \\
+GET & \code{/posts/:id/comments} & Anyone & Ten comments with their replies \\
+POST & \code{/posts/:id/comments} & Member & Comment, or reply with \code{parentId} \\
+PUT & \code{/comments/:id} & Owner & Edit a comment \\
+DELETE & \code{/comments/:id} & Owner & Delete a comment \\
+PUT & \code{/posts/:id/saved} & Member & Save a story \\
+DELETE & \code{/posts/:id/saved} & Member & Remove it from the saved list \\
+GET & \code{/account/saved} & Member & Your saved stories \\
+\bottomrule
+\end{tabularx}
+
+Older comments are requested with \code{?before=} and the ID of the last comment already shown, so new comments never shift the pages.
+
+\section{Accounts and Health}
+
+\begin{tabularx}{\textwidth}{@{}L{1.6cm}L{5cm}L{1.6cm}Y@{}}
+\apihead
+POST & \code{/auth/register} & Anyone & Create an account and log in \\
+POST & \code{/auth/login} & Anyone & Log in \\
+GET & \code{/auth/me} & Anyone & The current user, or \code{null} \\
+POST & \code{/auth/logout} & Anyone & Log out \\
+GET & \code{/health} & Anyone & State of MongoDB and Redis \\
+\bottomrule
+\end{tabularx}
+
+\section{Example}
+
+\begin{lstlisting}
+GET /api/posts?category=Food&sort=trusted&limit=9
+
+{
+  "posts": [ { "id": 7, "title": "...", "country": "...", "rating": 5, ... } ],
+  "count": 12,
+  "page": 1,
+  "limit": 9
+}
+\end{lstlisting}
+
+The values shown are only an illustration.
+
+\section{Status Codes}
+
+Errors have the form \code{\{"error": "message"\}}. A post with wrong values also gets \code{errors}, with one message per field.
+
+\begin{tabularx}{\textwidth}{@{}L{1.6cm}Y@{}}
+\toprule
+\textbf{Code} & \textbf{Meaning} \\
+\midrule
+400 & Something in the request is not valid \\
+401 & Login needed, or the login details are wrong \\
+403 & Unknown website, or a vote on your own story \\
+404 & Does not exist, or is not yours to change \\
+409 & Email already registered, or two people saved at the same moment \\
+429 & Too many requests \\
+500 & Unexpected error. Details are only in the server log \\
+\bottomrule
+\end{tabularx}

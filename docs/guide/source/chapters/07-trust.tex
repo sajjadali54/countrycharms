@@ -1,0 +1,41 @@
+\chapter{Trust Without Moderators}\label{ch:trust}
+
+Readers answer one question about each story: \emph{Was this review accurate?} That is more useful than a ``like'', because an honest review of a bad hotel should score well.
+
+\section{Disputed Stories}
+
+A story is labelled \textbf{Disputed by readers} when it has \textbf{at least 5 votes} and \textbf{at least 60\,\% say it is not accurate}. It stays public and readable: the label warns people, and they decide. The label goes away by itself if later votes change the balance.
+
+\section{Most Trusted}
+
+Sorting by the plain percentage would be unfair: a story with one positive vote has 100\,\% and would beat one with 19 out of 20. The project uses the lower bound of the \textbf{Wilson score interval} instead. It asks: \emph{given so few votes, what is the lowest share of positive votes we can reasonably expect?}
+
+\[
+\text{score} = \frac{p + \dfrac{z^2}{2n} - z\sqrt{\dfrac{p(1-p)}{n} + \dfrac{z^2}{4n^2}}}{1 + \dfrac{z^2}{n}}
+\]
+
+Here $n$ is the number of votes, $p$ is the share that says ``accurate'', and $z = 1.96$ stands for 95\,\% confidence.
+
+\begin{center}
+\begin{tabular}{@{}lccl@{}}
+\toprule
+\textbf{Votes} & \textbf{Accurate} & \textbf{Score} & \textbf{Effect} \\
+\midrule
+19 of 20 & 95\,\% & 0.764 & Ranks first: many voters agree \\
+5 of 5 & 100\,\% & 0.566 & Good, but still few votes \\
+6 of 10 & 60\,\% & 0.313 & Mixed opinions \\
+1 of 1 & 100\,\% & 0.207 & Too early to tell \\
+2 of 8 & 25\,\% & 0.071 & Ranks low, and is labelled as disputed \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Fair Play}
+
+\begin{itemize}
+  \item Voting needs an account, with one vote per member on each story.
+  \item Members cannot vote on their own stories.
+  \item Edited stories and comments are marked, so a review cannot be quietly changed after people voted.
+  \item Comments by the story's own writer are marked as such.
+  \item Members post under a nickname such as \code{Traveler-4821}. Guests cannot use names of that form, so they cannot pretend to be a member.
+\end{itemize}

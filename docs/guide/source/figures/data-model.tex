@@ -1,0 +1,16 @@
+\begin{tikzpicture}
+  \newcommand{\entity}[2]{\begin{minipage}{3.9cm}\raggedright\sffamily{\small\bfseries\color{charm}#1}\\[2pt]\hrule\vspace{4pt}{\scriptsize\color{black!75}#2\par}\end{minipage}}
+  \node[card] (user) at (0,0) {\entity{User}{email (unique, private)\\alias (unique, public)\\passwordHash (never loaded by default)}};
+  \node[card] (post) at (10.6,0) {\entity{Post}{id, title, body, category\\country, city, address, location\\rating, wouldReturn, images\\owner (private, empty for guests)\\trustScore, disputed, commentCount}};
+  \node[card] (comment) at (0,-4.6) {\entity{Comment}{post, user, name, body\\parent (set on replies)\\deleted, editedAt}};
+  \node[card] (reaction) at (5.3,-4.6) {\entity{Reaction}{post, user (unique together)\\value: like or dislike}};
+  \node[card] (saved) at (10.6,-4.6) {\entity{Saved}{user, post (unique together)}};
+  \draw[link] (user) -- node[tag,above=1pt] {writes 0..n} (post);
+  \coordinate (u) at (0,-2.55); \coordinate (p) at (10.6,-2.1);
+  \draw[link] (user) -- (comment);
+  \draw[link] (user.south) |- (4.6,-2.75) -- (4.6,-2.75) -- (4.6,-2.75 |- reaction.north);
+  \draw[link] (4.6,-2.75) -| (9.9,-2.75 |- saved.north);
+  \draw[link,draw=clay] (post) -- (post |- saved.north);
+  \draw[link,draw=clay] (post.south) |- (6,-2.2) -- (6,-2.2 |- reaction.north);
+  \draw[link,draw=clay] (6,-2.2) -| (0.9,-2.2 |- comment.north);
+\end{tikzpicture}

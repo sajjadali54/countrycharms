@@ -33,6 +33,7 @@ countrycharm/       React frontend
 backend/            Express/MongoDB/Redis API
 docker-compose.yml  Runs everything locally
 README.md           For visitors: setup, demo accounts and features
+docs/guide/         PDF guide and its LaTeX source (update it when features change)
 CLAUDE.md           This project handoff file
 ```
 

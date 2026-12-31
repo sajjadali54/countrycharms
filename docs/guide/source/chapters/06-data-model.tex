@@ -1,0 +1,43 @@
+\chapter{Data Model}
+
+\begin{figure}[H]\centering
+\resizebox{\textwidth}{!}{\input{figures/data-model}}
+\caption{The main fields and how they relate. Green links start at a user, orange links at a post.}
+\end{figure}
+
+\section{Posts}
+
+\begin{tabularx}{\textwidth}{@{}L{3.5cm}Y@{}}
+\toprule
+\textbf{Field} & \textbf{Rule} \\
+\midrule
+\code{title} & Optional in the form, 5 to 120 characters. Otherwise taken from the review. \\
+\code{body} & 20 to 5000 characters. \\
+\code{category} & Place, Hotel or Food. \\
+\code{country} & Required. The city and address are optional. \\
+\code{location} & Latitude and longitude, only when the writer picked a spot. \\
+\code{rating} & 1 to 5 stars, required for new posts. \\
+\code{wouldReturn} & Yes, no or not answered. \\
+\code{images} & Up to five. The first one is the cover. \\
+\code{owner} & The member who wrote it. Never sent to other people. \\
+\code{trustScore}, \code{disputed}, \code{commentCount} & Calculated by the server after every vote or comment. \\
+\code{editedAt} & Shown to readers, because people may have voted on the earlier version. \\
+\bottomrule
+\end{tabularx}
+
+\clearpage
+\section{Rules Kept by the Database}
+
+Some rules must hold even when two requests arrive at the same moment, so unique indexes enforce them instead of code alone:
+
+\begin{itemize}
+  \item each email address and each nickname belongs to one account;
+  \item one vote per member on each post;
+  \item one saved entry per member and post.
+\end{itemize}
+
+Other indexes match the lists people actually open: newest first, by category, by country and city, most trusted, most discussed, and ``my posts''.
+
+\section{Deleting}
+
+Deleting a post also removes its comments, votes, saved entries and photos. Deleting a comment that has replies erases its text and author but leaves an empty placeholder, so other people's replies survive. The placeholder goes when its last reply is deleted.

@@ -1,0 +1,45 @@
+\chapter{Overview}
+
+Country Charm is a \textbf{full-stack travel community} where people review places, hotels and food, and other travellers say whether those reviews are accurate. It began as an undergraduate React project and has been rebuilt as a complete application, with its own API, database, cache, accounts and maps.
+
+Two ideas shape most of the design:
+
+\begin{itemize}
+  \item \textbf{Sharing should be easy.} A place, a star rating and one sentence are enough, and no account is needed.
+  \item \textbf{Readers judge the reviews.} There are no moderators. Readers vote on accuracy, and doubtful reviews get a visible label instead of disappearing.
+\end{itemize}
+
+\begin{note}
+\textbf{Try it:} with Docker installed, \code{docker compose up --build} starts the whole project with sample stories and demo accounts. Chapter~\ref{ch:running} has the details.
+\end{note}
+
+\section*{At a Glance}
+
+\begin{tabularx}{\textwidth}{@{}L{3.4cm}Y@{}}
+\toprule
+\textbf{Part} & \textbf{Detail} \\
+\midrule
+Frontend & React 19, React Router 7, React Bootstrap, Leaflet \\
+Backend & Node.js 22, Express 5, Mongoose 9 \\
+Database & MongoDB 7: posts, comments, votes, accounts and sessions \\
+Cache & Redis 7, for public lists. The app also works without it \\
+Web server & nginx: serves the website and passes requests on to the API \\
+Maps & OpenStreetMap pictures and Photon place search, with no API keys \\
+Security & scrypt password hashing, HttpOnly session cookies, rate limits, checked uploads \\
+Tests & 24 for the API and 35 for the frontend \\
+Runs with & One Docker Compose command \\
+\bottomrule
+\end{tabularx}
+
+\section*{Highlights}
+
+\begin{itemize}
+  \item \textbf{Private by default}: other people only ever receive fields from a fixed public list (Chapter~\ref{ch:security}).
+  \item \textbf{Fair ranking}: ``Most trusted'' uses the Wilson score, so one lucky vote cannot beat nineteen good ones (Chapter~\ref{ch:trust}).
+  \item \textbf{Failing gently}: if Redis or the place search is down, people can still read and publish.
+  \item \textbf{Shareable pages}: filters, sorting and the page number live in the address, so a link opens the same list.
+\end{itemize}
+
+\section*{Development}
+
+Designed and developed by \textbf{Sajjad Ali}: frontend, backend, data model and Docker setup.
