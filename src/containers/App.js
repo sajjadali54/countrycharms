@@ -145,6 +145,7 @@ class App extends Component {
     } catch (error) {
       toast.error('Failed to add post. Please try again.');
       console.error('Error adding post:', error);
+      throw error;
     }
   };
 
