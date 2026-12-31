@@ -2,7 +2,9 @@ require("dotenv").config();
 
 const express = require("express");
 const cors = require("cors");
+const fs = require("fs");
 const mongoose = require("mongoose");
+const path = require("path");
 const { createClient } = require("redis");
 const postsRouter = require("./routes/posts");
 
@@ -21,6 +23,8 @@ app.use(
   })
 );
 app.use(express.json({ limit: "7mb" }));
+fs.mkdirSync(path.join(__dirname, "uploads"), { recursive: true });
+app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 app.use("/api/posts", postsRouter);
 
 app.get("/api/health", (_req, res) => {
@@ -38,6 +42,9 @@ app.use((error, _req, res, _next) => {
   }
   if (error.code === 11000) {
     return res.status(409).json({ error: "A post with this id already exists" });
+  }
+  if (error.code === "LIMIT_FILE_SIZE") {
+    return res.status(400).json({ error: "Image must be 5MB or smaller" });
   }
   res.status(error.status || 500).json({ error: error.message || "Internal server error" });
 });

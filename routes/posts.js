@@ -1,8 +1,33 @@
 const express = require("express");
 const { rateLimit } = require("express-rate-limit");
+const fs = require("fs");
+const multer = require("multer");
+const path = require("path");
 const Post = require("../models/Post");
 
 const router = express.Router();
+
+const storage = multer.diskStorage({
+  destination: path.join(__dirname, "..", "uploads"),
+  filename(_req, file, callback) {
+    const extension = path.extname(file.originalname).toLowerCase();
+    callback(null, `${Date.now()}-${Math.round(Math.random() * 1e9)}${extension}`);
+  },
+});
+
+const upload = multer({
+  storage,
+  limits: { fileSize: 5 * 1024 * 1024 },
+  fileFilter(_req, file, callback) {
+    const allowed = ["image/jpeg", "image/png", "image/gif", "image/webp"];
+    if (!allowed.includes(file.mimetype)) {
+      const error = new Error("Only JPG, PNG, GIF, and WebP images are allowed");
+      error.status = 400;
+      return callback(error);
+    }
+    callback(null, true);
+  },
+});
 
 const createLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -14,6 +39,17 @@ const createLimiter = rateLimit({
 
 function getRedis(req) {
   return req.app.locals.redis;
+}
+
+async function removeUploadedFile(req) {
+  if (!req.file) return;
+  try {
+    await fs.promises.unlink(req.file.path);
+  } catch (error) {
+    if (error.code !== "ENOENT") {
+      console.error("Failed to remove uploaded file:", error);
+    }
+  }
 }
 
 function buildQuery(query) {
@@ -72,7 +108,7 @@ router.get("/", async (req, res, next) => {
   }
 });
 
-router.post("/", createLimiter, async (req, res, next) => {
+router.post("/", createLimiter, upload.single("image"), async (req, res, next) => {
   try {
     const { title, body, category, country, city, name, email, image, tags } = req.body;
     const errors = {};
@@ -82,9 +118,15 @@ router.post("/", createLimiter, async (req, res, next) => {
     if (!country?.trim()) errors.country = "Country is required";
     if (!city?.trim()) errors.city = "City is required";
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.email = "Invalid email";
-    if (Object.keys(errors).length) return res.status(400).json({ error: "Validation failed", errors });
+    if (Object.keys(errors).length) {
+      await removeUploadedFile(req);
+      return res.status(400).json({ error: "Validation failed", errors });
+    }
 
     const latest = await Post.findOne().sort({ id: -1 }).select("id").lean();
+    const uploadedImageUrl = req.file
+      ? `${req.protocol}://${req.get("host")}/uploads/${req.file.filename}`
+      : "";
     const post = await Post.create({
       id: (latest?.id || 0) + 1,
       title: title.trim(),
@@ -94,7 +136,7 @@ router.post("/", createLimiter, async (req, res, next) => {
       city: city.trim(),
       name: name?.trim() || "Anonymous",
       email: email?.trim() || "",
-      image: typeof image === "string" ? image : "",
+      image: uploadedImageUrl || (typeof image === "string" ? image : ""),
       tags: Array.isArray(tags) ? tags.slice(0, 10) : [],
       views: 0,
     });
@@ -102,6 +144,7 @@ router.post("/", createLimiter, async (req, res, next) => {
     await invalidatePostCache(getRedis(req));
     res.status(201).json(post);
   } catch (error) {
+    await removeUploadedFile(req);
     next(error);
   }
 });
