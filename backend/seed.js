@@ -1,6 +1,8 @@
 require("dotenv").config();
 const mongoose = require("mongoose");
+const Comment = require("./models/Comment");
 const Post = require("./models/Post");
+const Reaction = require("./models/Reaction");
 
 const categories = ["Place", "Hotel", "Food"];
 
@@ -24,7 +26,8 @@ async function seed() {
     status: "approved",
   }));
 
-  await Post.deleteMany({});
+  // Comments and reactions belong to the posts being replaced.
+  await Promise.all([Post.deleteMany({}), Comment.deleteMany({}), Reaction.deleteMany({})]);
   await Post.insertMany(posts);
   console.log(`Seeded ${posts.length} posts`);
   await mongoose.disconnect();

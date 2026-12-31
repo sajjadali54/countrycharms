@@ -4,6 +4,8 @@ const Post = require("../models/Post");
 const { upload, checkImageContent, removeUploadedFile } = require("../middleware/upload");
 const { readCache, writeCache } = require("../utils/cache");
 const getPagination = require("../utils/pagination");
+const { getVisitorId } = require("../middleware/visitor");
+const { findPublicPost, getReactions } = require("../utils/publicPosts");
 const validatePost = require("../utils/validatePost");
 
 const router = express.Router();
@@ -63,6 +65,21 @@ router.get("/", async (req, res) => {
 
   await writeCache(redis, cacheKey, response);
   res.json(response);
+});
+
+// One story, with its reactions and a few others from the same country.
+router.get("/:id", async (req, res) => {
+  const post = await findPublicPost(req.params.id);
+  const [reactions, related] = await Promise.all([
+    getReactions(post._id, getVisitorId(req)),
+    Post.find({ country: post.country, id: { $ne: post.id }, status: Post.statusFilter("approved") })
+      .select(Post.PUBLIC_FIELDS)
+      .sort({ createdAt: -1, _id: -1 })
+      .limit(3)
+      .lean(),
+  ]);
+  res.set("Cache-Control", "no-store"); // The response includes the visitor's own reaction
+  res.json({ post, reactions, related });
 });
 
 // New posts start as pending, so the public list and its cache do not change here.

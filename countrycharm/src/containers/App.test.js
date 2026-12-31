@@ -1,8 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import App from './App';
-
-// Jest 27 cannot load React Router 7, and App only needs its Link
-jest.mock('react-router-dom', () => ({ Link: ({ children }) => <span>{children}</span> }), { virtual: true });
+import { readParams, writeParams } from '../data/posts';
 
 const post = { id: 1, title: 'A quiet valley', body: 'Text', category: 'Place', country: 'India', city: '', name: 'Sam', image: '/uploads/a.png', createdAt: '2025-01-01' };
 const reply = (data) => ({ ok: true, status: 200, json: async () => data });
@@ -40,11 +38,11 @@ test('filters, searches and pages through the API', async () => {
   expect(lastUrl()).toContain('country=India');
 });
 
-test('opens a post with its uploaded image', async () => {
+test('links each card to its story', async () => {
   render(<App />);
-  fireEvent.click(await screen.findByRole('button', { name: 'A quiet valley' }));
-  expect(await screen.findByText(/Shared by Sam/)).toBeTruthy();
-  expect(document.querySelector('.post-hero-image').src).toBe('http://localhost:5000/uploads/a.png');
+  const link = await screen.findByRole('link', { name: 'A quiet valley' });
+  expect(link.getAttribute('href')).toBe('/posts/1');
+  expect(document.querySelector('.post-card-image').src).toBe('http://localhost:5000/uploads/a.png');
 });
 
 test('offers a retry when the API is down', async () => {
@@ -59,4 +57,11 @@ test('shows a drawn scene when a photo fails to load', async () => {
   await screen.findByText('A quiet valley');
   fireEvent.error(document.querySelector('img.post-card-image'));
   expect(document.querySelector('svg.post-card-image')).toBeTruthy();
+});
+
+test('filters survive a round trip through the address bar', () => {
+  const filters = { category: 'Food', country: 'India', city: '', search: 'a & b' };
+  const params = new URLSearchParams(writeParams(filters, 3).toString());
+  expect(readParams(params)).toEqual({ filters, page: 3 });
+  expect(writeParams(readParams(new URLSearchParams()).filters, 1).toString()).toBe('');
 });

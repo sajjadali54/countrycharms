@@ -1,5 +1,5 @@
 import { Component, createRef } from "react";
-import { Link } from "react-router-dom";
+import { useLocation, useNavigationType, useSearchParams } from "react-router-dom";
 import { Sliders } from "react-bootstrap-icons";
 
 import { ToastContainer, toast } from 'react-toastify';
@@ -7,8 +7,9 @@ import 'react-toastify/dist/ReactToastify.css';
 
 import ErrorBoundry from "../components/ErrorBoundry";
 import Pagination from "../components/pagination";
-import { addPost, fetchPosts, NO_FILTERS, PAGE_SIZE } from "./../data/posts";
+import { addPost, fetchPosts, NO_FILTERS, PAGE_SIZE, readParams, writeParams } from "./../data/posts";
 import { ALL, FOOD, HOTEL, PLACE } from "../data/utils";
+import Footer from "../components/Footer";
 import Header from "../components/header/Header";
 import Hero from "../components/hero/Hero";
 import CategoryTabs from "../components/CategoryTabs";
@@ -27,8 +28,14 @@ const HEADINGS = {
   [FOOD]: "Food worth travelling for",
 };
 
+// Where the visitor was in the list when they opened a story
+let savedScroll = null;
+
 class App extends Component {
   results = createRef();
+  // Only the browser's Back or Forward should return there, not a fresh visit
+  scrollToRestore =
+    this.props.isBack && savedScroll?.query === this.props.params.toString() ? savedScroll.y : null;
 
   state = {
     posts: [],
@@ -36,18 +43,31 @@ class App extends Component {
     filters: NO_FILTERS,
     currentPage: 1,
     showSearch: false,
-    showAddPost: false,
+    showAddPost: this.props.openShareForm,
     loading: true,
     error: null,
   };
 
   componentDidMount() {
-    this.loadPosts(NO_FILTERS, 1);
+    this.loadFromAddress();
+  }
+
+  componentDidUpdate(prevProps) {
+    if (prevProps.params.toString() !== this.props.params.toString()) this.loadFromAddress();
   }
 
   componentWillUnmount() {
     this.controller?.abort();
+    savedScroll = { query: this.props.params.toString(), y: window.scrollY };
   }
+
+  loadFromAddress = () => {
+    const { filters, page } = readParams(this.props.params);
+    this.loadPosts(filters, page);
+  };
+
+  // Changes the address; componentDidUpdate then loads the matching posts
+  showPosts = (filters, page) => this.props.setParams(writeParams(filters, page));
 
   // The server filters and paginates, so we only download the posts on screen
   loadPosts = async (filters, page) => {
@@ -60,7 +80,11 @@ class App extends Component {
     try {
       const { posts, count } = await fetchPosts(filters, page, controller.signal);
       if (controller.signal.aborted) return;
-      this.setState({ posts, count, loading: false });
+      this.setState({ posts, count, loading: false }, () => {
+        if (this.scrollToRestore === null) return;
+        window.scrollTo({ top: this.scrollToRestore, behavior: "instant" });
+        this.scrollToRestore = null;
+      });
     } catch (error) {
       if (controller.signal.aborted) return;
       this.setState({ loading: false, error: error.message });
@@ -83,24 +107,19 @@ class App extends Component {
 
   // Changing category keeps the keyword and location
   handleOnItemSelect = (category) => {
-    this.loadPosts({ ...this.state.filters, category }, 1);
-  };
-
-  handleHome = () => {
-    this.loadPosts(NO_FILTERS, 1);
-    window.scrollTo(0, 0);
+    this.showPosts({ ...this.state.filters, category }, 1);
   };
 
   handleSearch = (filters) => {
     this.setState({ showSearch: false });
-    this.loadPosts({ ...filters, search: filters.search.trim() }, 1);
+    this.showPosts({ ...filters, search: filters.search.trim() }, 1);
     this.scrollToResults();
   };
 
   handleRemoveFilter = (name) => {
     const filters = { ...this.state.filters, [name]: NO_FILTERS[name] };
     if (name === 'country') filters.city = '';
-    this.loadPosts(filters, 1);
+    this.showPosts(filters, 1);
   };
 
   // Errors go back to the Add Post form, which shows them next to the fields
@@ -113,7 +132,7 @@ class App extends Component {
   };
 
   handlePageChange = (page) => {
-    this.loadPosts(this.state.filters, page);
+    this.showPosts(this.state.filters, page);
     this.scrollToResults();
   };
 
@@ -159,7 +178,7 @@ class App extends Component {
                 {value} <span aria-hidden="true">×</span>
               </button>
             ))}
-            <button type="button" className="btn btn-link btn-sm" onClick={() => this.loadPosts(NO_FILTERS, 1)}>
+            <button type="button" className="btn btn-link btn-sm" onClick={() => this.showPosts(NO_FILTERS, 1)}>
               Clear all
             </button>
           </div>
@@ -199,7 +218,7 @@ class App extends Component {
             <p>Try changing your search criteria or add a new post!</p>
             <button
               className="btn btn-primary mt-3"
-              onClick={() => this.loadPosts(NO_FILTERS, 1)}
+              onClick={() => this.showPosts(NO_FILTERS, 1)}
             >
               Show All Posts
             </button>
@@ -210,7 +229,7 @@ class App extends Component {
 
     return (
       <>
-        <PostsList posts={posts} />
+        <PostsList posts={posts} fromList />
         <div className="mt-5">
           <Pagination
             itemsCount={count}
@@ -231,7 +250,7 @@ class App extends Component {
         <a href="#results" className="skip-link">Skip to posts</a>
         <ToastContainer position="top-right" autoClose={3000} newestOnTop theme="light" />
 
-        <Header onHomeClick={this.handleHome} onSharePost={this.handleAddPost} />
+        <Header onSharePost={this.handleAddPost} />
 
         <main className="flex-grow-1">
           <Hero
@@ -258,24 +277,18 @@ class App extends Component {
           />
         </main>
 
-        <footer className="app-footer">
-          <div className="container">
-            <div>
-              <p className="footer-title">Know somewhere special?</p>
-              <p className="mb-0">Share it, and help someone plan a better trip.</p>
-            </div>
-            <button type="button" className="btn btn-accent" onClick={this.handleAddPost}>
-              Write your story
-            </button>
-          </div>
-          <div className="container footer-legal">
-            <span>© {new Date().getFullYear()} Country Charm</span>
-            <Link to="/moderation">Moderator login</Link>
-          </div>
-        </footer>
+        <Footer onSharePost={this.handleAddPost} />
       </div>
     );
   }
 }
 
-export default App;
+// Hooks only work in function components, so this passes the router's values to the class above
+function AppPage() {
+  const [params, setParams] = useSearchParams();
+  const isBack = useNavigationType() === "POP";
+  const openShareForm = Boolean(useLocation().state?.share);
+  return <App params={params} setParams={setParams} isBack={isBack} openShareForm={openShareForm} />;
+}
+
+export default AppPage;

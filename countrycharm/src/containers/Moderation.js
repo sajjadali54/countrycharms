@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Alert, Badge, Button, Card, Form, Nav, Spinner } from 'react-bootstrap';
 
+import CommentQueue from './CommentQueue';
 import Pagination from '../components/pagination';
 import { getImageUrl } from '../data/api';
 import {
@@ -243,6 +244,7 @@ function ReviewQueue({ onSessionEnd }) {
 }
 
 function Moderation() {
+  const [section, setSection] = useState('posts');
   const [user, setUser] = useState(null);
   const [isChecking, setIsChecking] = useState(true);
   const [error, setError] = useState('');
@@ -285,7 +287,17 @@ function Moderation() {
         {error && <Alert variant="danger">{error}</Alert>}
         {isChecking && <div className="text-center py-5"><Spinner role="status" aria-label="Loading" /></div>}
         {!isChecking && !user && <LoginForm onLogin={(loggedIn) => { setError(''); setUser(loggedIn); }} />}
-        {user && <ReviewQueue onSessionEnd={handleSessionEnd} />}
+        {user && (
+          <>
+            <Nav variant="underline" activeKey={section} onSelect={setSection} className="mb-4">
+              <Nav.Link as="button" type="button" eventKey="posts">Posts</Nav.Link>
+              <Nav.Link as="button" type="button" eventKey="comments">Comments</Nav.Link>
+            </Nav>
+            {section === 'posts'
+              ? <ReviewQueue onSessionEnd={handleSessionEnd} />
+              : <CommentQueue onSessionEnd={handleSessionEnd} />}
+          </>
+        )}
       </main>
     </div>
   );

@@ -11,7 +11,9 @@ const assert = require("node:assert/strict");
 const { after, before, beforeEach, test } = require("node:test");
 const mongoose = require("mongoose");
 const createApp = require("../app");
+const Comment = require("../models/Comment");
 const Post = require("../models/Post");
+const Reaction = require("../models/Reaction");
 const User = require("../models/User");
 const { hashPassword } = require("../utils/password");
 
@@ -49,7 +51,7 @@ before(async () => {
     serverSelectionTimeoutMS: 5000,
   });
   await mongoose.connection.dropDatabase();
-  await Promise.all([Post.init(), User.init()]);
+  await Promise.all([Post.init(), User.init(), Reaction.init(), Comment.init()]);
   const passwordHash = await hashPassword(PASSWORD);
   await User.create([
     { email: "admin@example.com", passwordHash, role: "admin" },
@@ -62,7 +64,7 @@ before(async () => {
 
 beforeEach(async () => {
   cache.clear();
-  await Post.deleteMany({});
+  await Promise.all([Post.deleteMany({}), Comment.deleteMany({}), Reaction.deleteMany({})]);
 });
 
 after(async () => {
@@ -179,4 +181,77 @@ test("invalid posts return an error per field", async () => {
   const { status, data } = await request("/api/posts", { method: "POST", body });
   assert.equal(status, 400);
   assert.deepEqual(Object.keys(data.errors).sort(), ["body", "category", "country", "title"]);
+});
+
+test("a story page shows only approved posts and never private fields", async () => {
+  await Post.create([
+    { ...validPost, id: 1, status: "approved" },
+    { ...validPost, id: 2, status: "pending" },
+    { ...validPost, id: 3, status: "approved" },
+    { ...validPost, id: 4, status: "approved", country: "Pakistan" },
+  ]);
+  const { status, data } = await request("/api/posts/1");
+  assert.equal(status, 200);
+  for (const field of ["email", "status", "moderationHistory"]) assert.ok(!(field in data.post));
+  assert.deepEqual(data.related.map((post) => post.id), [3]);
+  for (const id of ["2", "99", "abc"]) assert.equal((await request(`/api/posts/${id}`)).status, 404);
+  assert.equal((await request("/api/posts/2/comments", { method: "POST", body: { body: "Hello" } })).status, 404);
+});
+
+test("each visitor has one reaction, which can change or be removed", async () => {
+  await Post.create({ ...validPost, id: 1, status: "approved" });
+  const react = (value, headers) => request("/api/posts/1/reaction", { method: "PUT", body: { value }, headers });
+
+  const first = await react("like");
+  const headers = { Cookie: first.headers.get("set-cookie").split(";")[0] };
+  assert.deepEqual(first.data, { likes: 1, dislikes: 0, mine: "like" });
+  assert.deepEqual((await react("dislike", headers)).data, { likes: 0, dislikes: 1, mine: "dislike" });
+  assert.deepEqual((await react("like")).data, { likes: 1, dislikes: 1, mine: "like" }, "another visitor");
+  assert.equal((await request("/api/posts/1", { headers })).data.reactions.mine, "dislike");
+  assert.deepEqual((await react(null, headers)).data, { likes: 1, dislikes: 0, mine: null });
+  assert.equal((await react("love", headers)).status, 400);
+
+  // cookie-parser turns "j:{...}" into an object, which must never reach a query.
+  const forged = { Cookie: `countrycharm.visitor=${encodeURIComponent('j:{"$ne":null}')}` };
+  assert.equal((await request("/api/posts/1", { headers: forged })).data.reactions.mine, null);
+});
+
+test("comments can be posted, paged, reported and hidden", async () => {
+  const post = await Post.create({ ...validPost, id: 1, status: "approved" });
+  const url = "/api/posts/1/comments";
+  assert.equal((await request(url, { method: "POST", body: { body: " " } })).status, 400);
+  assert.equal((await request(url, { method: "POST", body: { body: { $gt: "" } } })).status, 400);
+  await Comment.create(Array.from({ length: 11 }, (_, i) => ({ post: post._id, body: `Comment ${i}` })));
+  const created = await request(url, { method: "POST", body: { body: "Went last week, all true." } });
+  assert.equal(created.status, 201);
+  assert.equal(created.data.name, "Anonymous");
+
+  const first = (await request(url)).data;
+  assert.equal(first.count, 12);
+  assert.equal(first.comments[0].id, created.data.id);
+  assert.deepEqual(Object.keys(first.comments[0]).sort(), ["body", "createdAt", "id", "name"]);
+  const second = (await request(`${url}?before=${first.comments.at(-1).id}`)).data;
+  assert.equal(second.comments.length, 2);
+  assert.equal(second.hasMore, false);
+
+  const reportUrl = `/api/comments/${created.data.id}/report`;
+  const report = await request(reportUrl, { method: "POST" });
+  assert.equal(report.status, 204);
+  const visitor = { Cookie: report.headers.get("set-cookie").split(";")[0] };
+  await request(reportUrl, { method: "POST", headers: visitor });
+
+  assert.equal((await request("/api/moderation/comments")).status, 401);
+  const headers = await login("admin@example.com");
+  const queue = (await request("/api/moderation/comments", { headers })).data;
+  assert.equal(queue.count, 1);
+  assert.equal(queue.comments[0].reports, 1, "the same visitor counts once");
+  assert.equal(queue.comments[0].post.title, validPost.title);
+
+  const moderate = (status) =>
+    request(`/api/moderation/comments/${created.data.id}/status`, { method: "PATCH", headers, body: { status } });
+  await moderate("hidden");
+  assert.equal((await request(url)).data.count, 11);
+  await moderate("visible");
+  assert.equal((await request(url)).data.count, 12);
+  assert.equal((await request("/api/moderation/comments", { headers })).data.counts.reported, 0);
 });

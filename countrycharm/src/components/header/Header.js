@@ -1,19 +1,21 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { PlusLg } from 'react-bootstrap-icons';
+import ShareButton from '../ShareButton';
 import './Header.css';
 
-function Header({ onHomeClick, onSharePost }) {
+function Header({ onSharePost }) {
   return (
     <header className="site-header">
       <div className="container d-flex justify-content-between align-items-center">
-        <button type="button" className="brand" onClick={onHomeClick} aria-label="Country Charm, show all posts">
+        <Link to="/" className="brand" onClick={() => window.scrollTo(0, 0)}>
           <img src={`${process.env.PUBLIC_URL}/logo.svg`} alt="" width="40" height="40" />
           <span className="brand-text">Country Charm</span>
-        </button>
-        <button type="button" className="btn btn-accent d-flex align-items-center gap-2" onClick={onSharePost}>
+        </Link>
+        <ShareButton onClick={onSharePost} className="d-flex align-items-center gap-2">
           <PlusLg size={16} aria-hidden="true" />
           Share a post
-        </button>
+        </ShareButton>
       </div>
     </header>
   );

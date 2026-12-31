@@ -14,3 +14,9 @@ export const fetchQueue = (status, page, signal) =>
 
 export const reviewPost = (id, status, note) =>
   request(`/moderation/posts/${id}/status`, { method: "PATCH", body: { status, note } });
+
+export const fetchCommentQueue = (filter, page, signal) =>
+  request(`/moderation/comments?filter=${filter}&page=${page}&limit=${MODERATION_PAGE_SIZE}`, { signal });
+
+export const reviewComment = (id, status) =>
+  request(`/moderation/comments/${id}/status`, { method: "PATCH", body: { status } });

@@ -56,6 +56,8 @@ Main frontend behavior:
 
 - Loads 9 posts at a time; the server does all filtering, search and pagination
 - Category, country, city and keyword filters combine and show as removable chips
+- Filters and page live in the address bar, so results can be shared and Back returns to the same list
+- Each post has its own story page at `/posts/:id` with reactions, comments and related stories
 - Skeleton cards while loading, and an error state with a retry button
 - Add Post modal submits a post for review; it is not public until approved
 - Text drafts persist in `sessionStorage`; closing the modal keeps the draft
@@ -73,12 +75,16 @@ countrycharm/src/index.css                    design tokens and shared styles
 countrycharm/src/containers/App.js            public page and filter state
 countrycharm/src/containers/AddPost.js
 countrycharm/src/containers/SearchPost.js
+countrycharm/src/containers/StoryPage.js
 countrycharm/src/containers/Moderation.js
+countrycharm/src/containers/CommentQueue.js   reported comments, used by Moderation.js
 countrycharm/src/data/api.js                  shared fetch helper and image URLs
 countrycharm/src/data/posts.js
+countrycharm/src/data/story.js
 countrycharm/src/data/moderation.js
 countrycharm/src/components/hero/              hero with keyword search
 countrycharm/src/components/post/
+countrycharm/src/components/story/            reactions and comments
 ```
 
 Current API URL:
@@ -104,9 +110,9 @@ Structure:
 ```text
 backend/server.js             connects to MongoDB and Redis, then starts the app
 backend/app.js                middleware, routes and error handling
-backend/routes/               posts, auth, moderation
-backend/middleware/           upload, session, auth (requireModerator)
-backend/models/               Post, User
+backend/routes/               posts, discussion (reactions, comments), auth, moderation
+backend/middleware/           upload, session, visitor, auth (requireModerator)
+backend/models/               Post, Comment, Reaction, User
 backend/utils/                cache, pagination, password, validatePost
 backend/scripts/create-admin.js
 backend/test/api.test.js
@@ -117,12 +123,19 @@ API:
 ```text
 GET   /api/health
 GET   /api/posts                          approved posts only
+GET   /api/posts/:id                      { post, reactions, related }
+PUT   /api/posts/:id/reaction             { value: "like" / "dislike" / null }
+GET   /api/posts/:id/comments             ?before=<last comment id>
+POST  /api/posts/:id/comments             { name, body }
+POST  /api/comments/:id/report
 POST  /api/posts                          submit a post; returns id, title, status
 POST  /api/auth/login
 GET   /api/auth/me
 POST  /api/auth/logout
 GET   /api/moderation/posts               ?status=pending&page=1&limit=10 (moderators)
 PATCH /api/moderation/posts/:id/status    { status, note } (moderators)
+GET   /api/moderation/comments            ?filter=reported / hidden / visible (moderators)
+PATCH /api/moderation/comments/:id/status { status: "visible" / "hidden" } (moderators)
 ```
 
 `GET /api/posts` accepts `category`, `country`, `city`, `search`, `page` and `limit` (max 100).
@@ -133,6 +146,14 @@ Moderation:
 - A note is required unless approving. Each decision is added to `moderationHistory`.
 - Posts with no `status` predate moderation and count as approved (`statusFilter` in `models/Post.js`).
 - Submitters cannot see decisions or notes yet. That needs accounts.
+
+Reactions and comments:
+
+- Reactions answer "Was this review accurate?": `like` means accurate, `dislike` means not accurate.
+- One reaction per visitor per post, using a random HttpOnly cookie. Clearing cookies allows another vote until accounts exist.
+- Comments are anonymous, plain text and append-only. They appear at once; visitors can report them and moderators hide them (never delete).
+- Setting a reported comment to `visible` clears its reports.
+- Original-poster labels are not possible until accounts exist.
 
 Validation:
 
@@ -157,7 +178,7 @@ Local setup:
 cd backend
 Copy-Item .env.example .env
 npm install
-npm run seed            # deletes existing posts, then adds 100 from DummyJSON
+npm run seed            # deletes existing posts, comments and reactions, then adds 100 from DummyJSON
 npm run create-admin
 npm start
 ```
@@ -176,6 +197,8 @@ Tests: `npm test` in `backend` (needs MongoDB; uses its own `countrycharm_test` 
 
 - Anyone can submit a post; only moderators can publish it.
 - There is no public registration, and no post edit/delete API.
+- Visitor and login cookies need the frontend and API on the same site in production (for example, two subdomains).
+- Static hosts such as GitHub Pages need a fallback to `index.html` for `/posts/:id` and `/moderation` links.
 - Admins are created with `npm run create-admin`.
 - Files uploaded to `backend/uploads/` are not production-safe; use cloud storage in production.
 - Uploaded images have random names but are reachable by URL before approval.
@@ -474,7 +497,7 @@ For portfolio demonstration:
 
 ## Suggested future implementation order
 
-Steps 1-3 (moderation, submit confirmation, moderator login) are done.
+Steps 1-3 (moderation, submit confirmation, moderator login) are done. Steps 7-8 are done except comment replies.
 
 1. Add moderation status and admin/moderator queue.
 2. Add public submit confirmation and pending review status.

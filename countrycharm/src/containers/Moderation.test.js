@@ -1,8 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import Moderation from './Moderation';
 
-jest.mock('react-router-dom', () => ({ Link: ({ children }) => <span>{children}</span> }), { virtual: true });
-
 const post = { id: 7, title: 'Hidden waterfall', body: 'Text', category: 'Place', country: 'India', name: 'Sam', email: 'sam@example.com', status: 'pending', moderationHistory: [], createdAt: '2025-01-01' };
 
 test('a moderator logs in, must explain a rejection, and approves a post', async () => {
@@ -41,4 +39,20 @@ test('a moderator logs in, must explain a rejection, and approves a post', async
   await screen.findByText(/All caught up/);
   expect(review.url).toContain('/moderation/posts/7/status');
   expect(review.body.status).toBe('approved');
+});
+
+test('a moderator can hide a reported comment', async () => {
+  let comments = [{ id: 'c1', name: 'Bot', body: 'Buy now', status: 'visible', reports: 2, createdAt: '2025-01-01', post: { id: 7, title: 'Hidden waterfall' } }];
+  global.fetch = jest.fn(async (url, { method }) => {
+    const reply = (data) => ({ ok: true, status: 200, json: async () => data });
+    if (url.endsWith('/auth/me')) return reply({ user: { email: 'mod@example.com', role: 'admin' } });
+    if (method === 'PATCH') comments = [];
+    if (url.includes('/moderation/comments')) return reply({ comments, count: comments.length, counts: { reported: comments.length, hidden: 0, visible: 1 } });
+    return reply({ posts: [], count: 0, counts: { pending: 0, approved: 0, rejected: 0, changes_requested: 0 } });
+  });
+  render(<Moderation />);
+  fireEvent.click(await screen.findByText('Comments'));
+  await screen.findByText('Buy now');
+  fireEvent.click(screen.getByText('Hide'));
+  await screen.findByText('No reported comments.');
 });

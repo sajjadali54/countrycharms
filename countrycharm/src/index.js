@@ -10,8 +10,9 @@ import "./index.css";
 import App from "./containers/App";
 import reportWebVitals from "./reportWebVitals";
 
-// Visitors never download the moderation page unless they open it
+// Each of these pages is downloaded only when someone opens it
 const Moderation = lazy(() => import("./containers/Moderation"));
+const StoryPage = lazy(() => import("./containers/StoryPage"));
 
 const root = ReactDOM.createRoot(document.getElementById("root"));
 root.render(
@@ -20,6 +21,7 @@ root.render(
       <Suspense fallback={<p className="text-center py-5">Loading...</p>}>
         <Routes>
           <Route path="/" element={<App />} />
+          <Route path="/posts/:id" element={<StoryPage />} />
           <Route path="/moderation" element={<Moderation />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

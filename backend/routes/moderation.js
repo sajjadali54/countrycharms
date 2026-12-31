@@ -1,4 +1,6 @@
 const express = require("express");
+const mongoose = require("mongoose");
+const Comment = require("../models/Comment");
 const Post = require("../models/Post");
 const { requireModerator } = require("../middleware/auth");
 const { invalidatePostCache } = require("../utils/cache");
@@ -54,6 +56,60 @@ router.patch("/posts/:id/status", async (req, res) => {
 
   await invalidatePostCache(req.app.locals.redis);
   res.json({ id: post.id, status: post.status });
+});
+
+const COMMENT_QUERIES = {
+  reported: { status: "visible", "reportedBy.0": { $exists: true } },
+  hidden: { status: "hidden" },
+  visible: { status: "visible" },
+};
+
+router.get("/comments", async (req, res) => {
+  const filter = req.query.filter || "reported";
+  if (!Object.hasOwn(COMMENT_QUERIES, filter)) return res.status(400).json({ error: "Invalid filter" });
+
+  const { page, limit, skip } = getPagination(req.query, 10);
+  const names = Object.keys(COMMENT_QUERIES);
+  const [comments, totals] = await Promise.all([
+    Comment.find(COMMENT_QUERIES[filter])
+      .sort({ _id: -1 })
+      .skip(skip)
+      .limit(limit)
+      .populate("post", "id title")
+      .lean(),
+    Promise.all(names.map((name) => Comment.countDocuments(COMMENT_QUERIES[name]))),
+  ]);
+  const counts = Object.fromEntries(names.map((name, index) => [name, totals[index]]));
+  res.json({
+    comments: comments.map(({ _id, name, body, status, createdAt, reportedBy, post }) => ({
+      id: _id,
+      name,
+      body,
+      status,
+      createdAt,
+      reports: reportedBy.length,
+      post: post && { id: post.id, title: post.title },
+    })),
+    counts,
+    count: counts[filter],
+    page,
+    limit,
+  });
+});
+
+// "visible" also clears the reports, so it means "I checked this and it is fine".
+router.patch("/comments/:id/status", async (req, res) => {
+  const { id } = req.params;
+  const { status } = req.body || {};
+  if (!["visible", "hidden"].includes(status)) return res.status(400).json({ error: "Invalid status" });
+
+  const changes = { status, moderatedBy: req.user._id, moderatedAt: new Date() };
+  if (status === "visible") changes.reportedBy = [];
+  const comment = mongoose.isValidObjectId(id)
+    ? await Comment.findByIdAndUpdate(id, { $set: changes })
+    : null;
+  if (!comment) return res.status(404).json({ error: "Comment not found" });
+  res.json({ id, status });
 });
 
 module.exports = router;

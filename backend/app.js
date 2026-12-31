@@ -1,4 +1,5 @@
 const express = require("express");
+const cookieParser = require("cookie-parser");
 const cors = require("cors");
 const fs = require("fs");
 const helmet = require("helmet");
@@ -6,6 +7,7 @@ const mongoose = require("mongoose");
 const { createSessionMiddleware } = require("./middleware/session");
 const { uploadDir } = require("./middleware/upload");
 const authRouter = require("./routes/auth");
+const discussionRouter = require("./routes/discussion");
 const moderationRouter = require("./routes/moderation");
 const postsRouter = require("./routes/posts");
 
@@ -47,6 +49,7 @@ function createApp({ redis } = {}) {
       redis: redis?.isReady ? "connected" : "disconnected",
     });
   });
+  app.use(cookieParser());
   app.use("/api/posts", postsRouter);
 
   // Only these routes need a login, so public pages skip the session lookup.
@@ -57,13 +60,14 @@ function createApp({ redis } = {}) {
   };
   app.use("/api/auth", noStore, session, authRouter);
   app.use("/api/moderation", noStore, session, moderationRouter);
+  app.use("/api", discussionRouter);
 
   app.use((_req, res) => res.status(404).json({ error: "Not found" }));
 
   app.use((error, _req, res, next) => {
     if (res.headersSent) return next(error);
     if (error.code === 11000) {
-      return res.status(409).json({ error: "Another post was saved at the same time. Please try again." });
+      return res.status(409).json({ error: "Someone else saved at the same moment. Please try again." });
     }
     if (error.code === "LIMIT_FILE_SIZE") {
       return res.status(400).json({ error: "Image must be 5MB or smaller" });

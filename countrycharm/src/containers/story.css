@@ -1,0 +1,242 @@
+.story-page {
+  padding-top: 1.25rem;
+  padding-bottom: 5rem;
+}
+
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+  padding: 0.35rem 0;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* Hero */
+.story-hero {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  min-height: clamp(320px, 52vw, 540px);
+  overflow: hidden;
+  border-radius: 28px;
+  background: var(--cc-green-soft);
+}
+
+.story-hero-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Darkens the lower part, so the white title stays readable on any photo */
+.story-hero:not(.story-hero-loading)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(transparent 15%, rgba(12, 28, 21, 0.62) 60%, rgba(12, 28, 21, 0.88));
+}
+
+.story-hero-text {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  padding: clamp(1.5rem, 5vw, 3.5rem);
+}
+
+.story-hero h1 {
+  max-width: 22ch;
+  margin: 1rem 0 0;
+  color: #fff;
+  font-size: clamp(2rem, 5.5vw, 3.6rem);
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.story-hero-loading {
+  animation: skeleton-pulse 1.4s ease-in-out infinite alternate;
+}
+
+/* Text and facts */
+.story-layout {
+  display: grid;
+  gap: 2rem;
+  margin-top: 2rem;
+}
+
+.story-main {
+  min-width: 0;
+}
+
+.story-facts {
+  align-self: start;
+  padding: 1.5rem;
+  border: 1px solid var(--cc-line);
+  border-radius: var(--cc-radius);
+  background: var(--cc-surface);
+}
+
+.story-facts ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 0.9rem;
+  margin: 0 0 1.25rem;
+  padding: 0;
+  list-style: none;
+}
+
+.story-facts li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.story-facts li svg {
+  flex-shrink: 0;
+  color: var(--cc-accent);
+  transform: translateY(2px);
+}
+
+.story-text {
+  font-size: 1.15rem;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+
+.story-text p {
+  margin-bottom: 1.4rem;
+}
+
+.story-text p:first-child {
+  font-family: var(--cc-serif);
+  font-size: 1.4rem;
+  line-height: 1.6;
+}
+
+@media (min-width: 992px) {
+  .story-layout {
+    grid-template-columns: minmax(0, 680px) 280px;
+    justify-content: space-between;
+    margin-top: 3rem;
+  }
+
+  .story-facts {
+    position: sticky;
+    top: 100px;
+    grid-column: 2;
+  }
+
+  .story-facts ul {
+    grid-template-columns: 1fr;
+  }
+
+  .story-main {
+    grid-row: 1;
+    grid-column: 1;
+  }
+}
+
+/* Reactions */
+.reactions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 2.5rem 0 3.5rem;
+  padding: 1.5rem;
+  border-radius: var(--cc-radius);
+  background: var(--cc-green-soft);
+}
+
+.reactions h2 {
+  margin-bottom: 0.25rem;
+  font-size: 1.3rem;
+}
+
+.reaction-count {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Comments */
+.comments h2,
+.story-related h2 {
+  margin-bottom: 1.5rem;
+  font-size: 1.8rem;
+}
+
+.comment-form {
+  padding-bottom: 2rem;
+  border-bottom: 1px solid var(--cc-line);
+}
+
+.comment-list {
+  margin: 0;
+  padding: 1.5rem 0 0.5rem;
+  list-style: none;
+}
+
+.comment {
+  display: flex;
+  gap: 1rem;
+  margin-bottom: 1.75rem;
+}
+
+.comment-avatar {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: var(--cc-green-soft);
+  color: var(--cc-green);
+  font-weight: 700;
+}
+
+.comment-content {
+  min-width: 0;
+}
+
+.comment-meta {
+  margin-bottom: 0.25rem;
+  overflow-wrap: anywhere;
+}
+
+.comment-meta time {
+  margin-left: 0.4rem;
+  color: var(--cc-muted);
+  font-size: 0.875rem;
+}
+
+.comment-body {
+  margin-bottom: 0.25rem;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.comment-report {
+  padding: 0.2rem 0;
+  border: 0;
+  background: none;
+  color: var(--cc-muted);
+  font-size: 0.875rem;
+  text-decoration: underline;
+}
+
+.comment-report:hover {
+  color: var(--cc-accent);
+}
+
+.story-related {
+  margin-top: 4rem;
+  padding-top: 3rem;
+  border-top: 1px solid var(--cc-line);
+}
