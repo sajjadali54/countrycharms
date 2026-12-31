@@ -1,0 +1,30 @@
+import React, { StrictMode, Suspense, lazy } from "react";
+import ReactDOM from "react-dom/client";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+
+import "./index.css";
+import App from "./containers/App";
+import reportWebVitals from "./reportWebVitals";
+
+// Visitors never download the moderation page unless they open it
+const Moderation = lazy(() => import("./containers/Moderation"));
+
+const root = ReactDOM.createRoot(document.getElementById("root"));
+root.render(
+  <StrictMode>
+    <BrowserRouter basename={process.env.PUBLIC_URL}>
+      <Suspense fallback={<p className="text-center py-5">Loading...</p>}>
+        <Routes>
+          <Route path="/" element={<App />} />
+          <Route path="/moderation" element={<Moderation />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </Suspense>
+    </BrowserRouter>
+  </StrictMode>
+);
+
+// If you want to start measuring performance in your app, pass a function
+// to log results (for example: reportWebVitals(console.log))
+// or send to an analytics endpoint. Learn more: https://bit.ly/CRA-vitals
+reportWebVitals();
