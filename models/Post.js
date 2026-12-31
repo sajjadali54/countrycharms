@@ -11,7 +11,7 @@ const postSchema = new mongoose.Schema(
       enum: ["Place", "Hotel", "Food"],
     },
     country: { type: String, required: true, trim: true },
-    city: { type: String, required: true, trim: true },
+    city: { type: String, trim: true, default: "" },
     name: { type: String, trim: true, default: "Anonymous", maxlength: 80 },
     email: {
       type: String,

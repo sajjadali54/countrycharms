@@ -116,7 +116,6 @@ router.post("/", createLimiter, upload.single("image"), async (req, res, next) =
     if (!body || body.trim().length < 50) errors.body = "Description must be at least 50 characters";
     if (!["Place", "Hotel", "Food"].includes(category)) errors.category = "Invalid category";
     if (!country?.trim()) errors.country = "Country is required";
-    if (!city?.trim()) errors.city = "City is required";
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.email = "Invalid email";
     if (Object.keys(errors).length) {
       await removeUploadedFile(req);
@@ -133,7 +132,7 @@ router.post("/", createLimiter, upload.single("image"), async (req, res, next) =
       body: body.trim(),
       category,
       country: country.trim(),
-      city: city.trim(),
+      city: city?.trim() || "",
       name: name?.trim() || "Anonymous",
       email: email?.trim() || "",
       image: uploadedImageUrl || (typeof image === "string" ? image : ""),
