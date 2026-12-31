@@ -1,0 +1,332 @@
+\documentclass[10pt]{beamer}
+
+% Country Charm - learning-focused LinkedIn carousel
+% Add these files to an assets/ folder beside this .tex file:
+%   home.png, story.png, architecture.svg
+% Compile with: xelatex --shell-escape CountryCharm_Learning_Carousel.tex
+% Run XeLaTeX a second time for final PDF metadata/links.
+
+\usepackage{fontspec}
+\setmainfont{TeX Gyre Termes}
+\setsansfont{Lato}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,fit,shadows,shapes.geometric}
+\usepackage[most]{tcolorbox}
+\usepackage{hyperref}
+\usepackage{microtype}
+\usepackage{ragged2e}
+\usepackage{colortbl}
+\usepackage{geometry}
+\usepackage{svg}
+\geometry{paperwidth=8in,paperheight=10in,margin=0pt}
+
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}{}
+\setbeamersize{text margin left=0.55in,text margin right=0.55in}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\hyphenpenalty=10000
+\exhyphenpenalty=10000
+
+% Country Charm palette
+\definecolor{forest}{HTML}{1F4D3A}
+\definecolor{forestdeep}{HTML}{173C2D}
+\definecolor{softgreen}{HTML}{E4EDE4}
+\definecolor{clay}{HTML}{B04A2A}
+\definecolor{gold}{HTML}{F2B35D}
+\definecolor{cream}{HTML}{FAF7F0}
+\definecolor{ink}{HTML}{1D2D29}
+\definecolor{muted}{HTML}{63716B}
+\definecolor{line}{HTML}{D9DED6}
+\definecolor{whiteish}{HTML}{FFFEFA}
+
+\hypersetup{
+  colorlinks=true,
+  urlcolor=gold,
+  pdfauthor={Sajjad Ali},
+  pdftitle={Country Charm - Engineering Lessons}
+}
+
+\newcommand{\headingfont}{\rmfamily}
+\newcommand{\eyebrow}[1]{{\sffamily\bfseries\fontsize{8}{10}\selectfont\color{clay}\MakeUppercase{#1}}}
+\newcommand{\hero}[1]{{\headingfont\bfseries\fontsize{25}{29}\selectfont\color{forest}#1}}
+\newcommand{\subhero}[1]{{\headingfont\bfseries\fontsize{17}{20}\selectfont\color{forest}#1}}
+\newcommand{\bodycopy}[1]{{\sffamily\fontsize{10.2}{14.2}\selectfont\color{ink}\RaggedRight #1}}
+\newcommand{\smallcopy}[1]{{\sffamily\fontsize{8.2}{11.2}\selectfont\color{muted}\RaggedRight #1}}
+\newcommand{\labelcopy}[1]{{\sffamily\bfseries\fontsize{8}{10}\selectfont\color{forest}#1}}
+\newcommand{\footerline}[1]{%
+  \vfill
+  \vspace{1mm}
+  \noindent{\color{line}\rule{\linewidth}{0.35pt}}\par
+  \vspace{2mm}
+  \noindent{\sffamily\fontsize{7.5}{9}\selectfont\color{muted}%
+    \hbox to \linewidth{COUNTRY CHARM / PROJECT NOTES\hfil SAJJAD ALI\hspace{4mm}\textcolor{clay}{#1 / 07}}}%
+}
+\newtcolorbox{whitecard}[1][]{
+  enhanced,colback=whiteish,colframe=whiteish,boxrule=0pt,
+  arc=3mm,left=3.5mm,right=3.5mm,top=3mm,bottom=3mm,#1
+}
+\newtcolorbox{greencard}[1][]{
+  enhanced,colback=softgreen,colframe=softgreen,boxrule=0pt,
+  arc=3mm,left=3.5mm,right=3.5mm,top=3mm,bottom=3mm,#1
+}
+\newtcolorbox{darkcard}[1][]{
+  enhanced,colback=forest,colframe=forest,boxrule=0pt,
+  arc=3mm,left=4mm,right=4mm,top=3.5mm,bottom=3.5mm,#1
+}
+\newcommand{\roundimage}[2]{%
+  \begin{tcolorbox}[enhanced,boxrule=0pt,colback=whiteish,arc=3mm,
+    left=1.5mm,right=1.5mm,top=1.5mm,bottom=1.5mm,shadow={0mm}{-0.7mm}{1mm}{black!10}]
+    \includegraphics[width=#1]{#2}
+  \end{tcolorbox}%
+}
+
+\begin{document}
+
+% -----------------------------------------------------------------------------
+% 1. Cover - position the rebuild as a learning journey.
+% -----------------------------------------------------------------------------
+\setbeamercolor{background canvas}{bg=forest}
+\begin{frame}[plain]
+\color{cream}
+\begin{tikzpicture}[remember picture,overlay]
+  \fill[gold] ([xshift=-0.6in,yshift=-0.85in]current page.north east) circle (0.43in);
+  \fill[forestdeep] ([xshift=0in,yshift=0.1in]current page.south east) --
+    ([xshift=-1.7in,yshift=0.1in]current page.south east) --
+    ([xshift=0in,yshift=1.2in]current page.south east) -- cycle;
+\end{tikzpicture}
+\vspace*{0.22in}
+{\sffamily\bfseries\fontsize{8}{10}\selectfont\color{gold}LESSONS FROM REBUILDING A REAL PRODUCT}\par
+\vspace{2mm}
+{\headingfont\bfseries\fontsize{29}{33}\selectfont\color{cream}
+A project is not a collection\par of features. It is a set of\par engineering decisions.}\par
+\vspace{3mm}
+{\sffamily\fontsize{10.5}{14.5}\selectfont\color{cream!92}
+What rebuilding Country Charm taught me about trust, system boundaries and long-term software quality.}\par
+\vspace{4mm}
+\begin{center}
+  \begin{tcolorbox}[enhanced,width=5.85in,boxrule=0pt,colback=cream,arc=3mm,
+    left=1mm,right=1mm,top=1mm,bottom=1mm,shadow={0mm}{-0.8mm}{1.5mm}{black!25}]
+    \includegraphics[width=5.82in]{assets/home.png}
+  \end{tcolorbox}
+\end{center}
+\vspace{-1mm}
+{\sffamily\fontsize{8}{10}\selectfont\color{cream!85}
+Country Charm  \hfill  Built and evolved by Sajjad Ali}
+\end{frame}
+
+% -----------------------------------------------------------------------------
+% 2. Product framing - define the real problem before choosing technology.
+% -----------------------------------------------------------------------------
+\setbeamercolor{background canvas}{bg=cream}
+\begin{frame}[plain]
+\color{ink}
+\vspace*{0.22in}
+\eyebrow{01 / START WITH THE DECISION}\par
+\vspace{2mm}
+\hero{A good rating is not\par the same as a trusted review.}\par
+\vspace{3mm}
+\begin{columns}[T,onlytextwidth]
+  \begin{column}{0.47\textwidth}
+    \bodycopy{The original problem was not simply “how do we add stars?” It was: how does the product help travellers interpret a review with more evidence?}\par
+    \vspace{3mm}
+    \bodycopy{In Country Charm, members answer whether a review was accurate. That changes the system from a simple posting app into a small trust-and-feedback platform.}\par
+    \vspace{3mm}
+    \begin{greencard}
+      \labelcopy{THE KEY LEARNING}\par
+      \bodycopy{Before choosing tools or code structure, define the user decision the product must improve.}
+    \end{greencard}
+  \end{column}
+  \begin{column}{0.49\textwidth}
+    \roundimage{3.2in}{assets/story.png}
+    \smallcopy{The story page connects the review, location, score and community verdict in one context.}
+  \end{column}
+\end{columns}
+\footerline{02}
+\end{frame}
+
+% -----------------------------------------------------------------------------
+% 3. Product trade-off - make policy visible and reversible.
+% -----------------------------------------------------------------------------
+\setbeamercolor{background canvas}{bg=cream}
+\begin{frame}[plain]
+\color{ink}
+\vspace*{0.22in}
+\eyebrow{02 / TURN POLICY INTO PRODUCT RULES}\par
+\vspace{2mm}
+\hero{Treat disagreement as data,\par not something to hide.}\par
+\vspace{3mm}
+\bodycopy{I deliberately avoided a moderator workflow. Instead, authenticated members can vote on review accuracy, and the system applies a deterministic rule to surface disagreement.}\par
+\vspace{4mm}
+\begin{darkcard}
+  {\sffamily\bfseries\fontsize{9}{11}\selectfont\color{gold}A REVIEW IS LABELLED DISPUTED WHEN}\par
+  \vspace{2mm}
+  {\sffamily\bfseries\fontsize{26}{30}\selectfont\color{cream}5+ votes}\hfill
+  {\sffamily\bfseries\fontsize{26}{30}\selectfont\color{cream}60\%+}\par
+  {\sffamily\fontsize{9}{12}\selectfont\color{cream!90}At least five votes, with 60\% or more saying the review is not accurate.}\par
+\end{darkcard}
+\vspace{4mm}
+\begin{greencard}
+  \labelcopy{TRADE-OFF}\par
+  \bodycopy{The review stays public. Its label is visible and reversible as votes change.}\par
+  \smallcopy{This is a transparent community signal, not a claim that voting alone removes misinformation.}
+\end{greencard}
+\vspace{3mm}
+\bodycopy{My lesson: ambiguity should be resolved in a written policy before it becomes scattered conditions in application code.}
+\footerline{03}
+\end{frame}
+
+% -----------------------------------------------------------------------------
+% 4. Ranking - evidence quality is an engineering concern.
+% -----------------------------------------------------------------------------
+\setbeamercolor{background canvas}{bg=cream}
+\begin{frame}[plain]
+\color{ink}
+\vspace*{0.22in}
+\eyebrow{03 / DESIGN FOR CONFIDENT DEFAULTS}\par
+\vspace{2mm}
+\hero{A percentage without evidence\par can mislead.}\par
+\vspace{3mm}
+\bodycopy{Raw percentages can reward a tiny sample. A story with 1 positive vote (100\%) could outrank 19 positive votes out of 20 (95\%). The ``Most trusted'' sort therefore uses the lower bound of a Wilson score interval.}\par
+\vspace{3mm}
+\begin{whitecard}
+  \labelcopy{THE SAME SIGNAL, DIFFERENT LEVEL OF CONFIDENCE}\par
+  \vspace{2mm}
+  \renewcommand{\arraystretch}{1.45}
+  \begin{tabular}{@{}p{1.35in}p{1.05in}p{1.10in}p{1.85in}@{}}
+    {\sffamily\bfseries\fontsize{8}{10}\selectfont Votes} &
+    {\sffamily\bfseries\fontsize{8}{10}\selectfont Accurate} &
+    {\sffamily\bfseries\fontsize{8}{10}\selectfont Wilson score} &
+    {\sffamily\bfseries\fontsize{8}{10}\selectfont Interpretation}\[-1mm]
+    \arrayrulecolor{line}\hline
+    {\sffamily\fontsize{9}{11}\selectfont 19 of 20} & 95\% &
+    {\sffamily\bfseries\fontsize{15}{17}\selectfont\color{forest}0.764} &
+    {\sffamily\fontsize{8}{10}\selectfont Stronger supporting evidence}\
+    {\sffamily\fontsize{9}{11}\selectfont 5 of 5} & 100\% &
+    {\sffamily\bfseries\fontsize{15}{17}\selectfont\color{forest}0.566} &
+    {\sffamily\fontsize{8}{10}\selectfont Positive, but limited evidence}\
+    {\sffamily\fontsize{9}{11}\selectfont 1 of 1} & 100\% &
+    {\sffamily\bfseries\fontsize{15}{17}\selectfont\color{forest}0.207} &
+    {\sffamily\fontsize{8}{10}\selectfont Insufficient confidence}\
+  \end{tabular}
+\end{whitecard}
+\vspace{3mm}
+\begin{greencard}
+  \bodycopy{The lesson: ranking is a product decision with technical implementation. It should encode uncertainty, not merely sort a number.}
+\end{greencard}
+\smallcopy{Documented example values; not live platform measurements.}
+\footerline{04}
+\end{frame}
+
+% -----------------------------------------------------------------------------
+% 5. Architecture - explain boundaries and failure behaviour.
+% -----------------------------------------------------------------------------
+\setbeamercolor{background canvas}{bg=cream}
+\begin{frame}[plain]
+\color{ink}
+\vspace*{0.18in}
+\eyebrow{04 / BUILD FOR OPERABILITY}\par
+\vspace{1.5mm}
+\hero{Define boundaries before\par choosing components.}\par
+\vspace{2mm}
+\bodycopy{nginx serves the React application and routes API traffic. Express owns domain rules and authorization. MongoDB is the source of truth, Redis is optional acceleration, uploads use local storage, and external map services are browser integrations.}\par
+\vspace{2mm}
+\begin{center}
+  \includegraphics[width=6.75in,height=5.65in]{assets/architecture.png}
+\end{center}
+\vspace{1mm}
+\begin{greencard}
+  \bodycopy{A cache miss or Redis failure should degrade gracefully to MongoDB. Infrastructure should not redefine the application contract.}
+\end{greencard}
+\footerline{05}
+\end{frame}
+
+% -----------------------------------------------------------------------------
+% 6. Security and quality - shift from features to system thinking.
+% -----------------------------------------------------------------------------
+\setbeamercolor{background canvas}{bg=cream}
+\begin{frame}[plain]
+\color{ink}
+\vspace*{0.20in}
+\eyebrow{05 / ENGINEER THE INVISIBLE}\par
+\vspace{2mm}
+\hero{A feature is not complete\par until failure is considered.}\par
+\vspace{3mm}
+\begin{columns}[T,onlytextwidth]
+  \begin{column}{0.48\textwidth}
+    \begin{whitecard}
+      \labelcopy{SECURITY BOUNDARY}\par
+      \bodycopy{scrypt hashes passwords. HttpOnly, SameSite sessions protect credentials from script access, while every owner action is checked on the API.}
+    \end{whitecard}
+    \vspace{3mm}
+    \begin{whitecard}
+      \labelcopy{DATA EXPOSURE}\par
+      \bodycopy{Public responses use explicit allowed fields. Internal identifiers and account details are not assumed to be safe because they are undocumented.}
+    \end{whitecard}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+    \begin{whitecard}
+      \labelcopy{UNTRUSTED INPUT}\par
+      \bodycopy{Uploads are limited, MIME-checked and validated against file content. Filters, ownership checks and API input remain server-side concerns.}
+    \end{whitecard}
+    \vspace{3mm}
+    \begin{whitecard}
+      \labelcopy{RESILIENCE}\par
+      \bodycopy{Redis can fail, place search can be unavailable, and photos can be missing. The application has designed fallbacks for each.}
+    \end{whitecard}
+  \end{column}
+\end{columns}
+\vspace{4mm}
+\begin{darkcard}
+  {\sffamily\bfseries\fontsize{27}{30}\selectfont\color{gold}59}\hspace{3mm}
+  {\sffamily\bfseries\fontsize{12}{15}\selectfont\color{cream}automated tests}\par
+  \vspace{1mm}
+  {\sffamily\fontsize{9}{12}\selectfont\color{cream}24 API tests + 35 frontend tests protect ownership, privacy, voting, uploads, filtering, maps and account behaviour.}
+\end{darkcard}
+\vspace{2mm}
+\smallcopy{Tests provide evidence for important decisions; they do not replace threat modelling or production observation.}
+\footerline{06}
+\end{frame}
+
+% -----------------------------------------------------------------------------
+% 7. Reflection - honest, senior-level conclusion and next priorities.
+% -----------------------------------------------------------------------------
+\setbeamercolor{background canvas}{bg=forest}
+\begin{frame}[plain]
+\pagecolor{forest}\color{cream}
+\begin{tikzpicture}[remember picture,overlay]
+  \fill[gold] ([xshift=-0.45in,yshift=-0.7in]current page.north east) circle (0.28in);
+  \fill[forestdeep] ([xshift=0in,yshift=0in]current page.south east) --
+    ([xshift=-1.8in,yshift=0in]current page.south east) --
+    ([xshift=0in,yshift=1.3in]current page.south east) -- cycle;
+\end{tikzpicture}
+\vspace*{0.25in}
+{\sffamily\bfseries\fontsize{8}{10}\selectfont\color{gold}06 / WHAT THIS REBUILD TAUGHT ME}\par
+\vspace{2mm}
+{\headingfont\bfseries\fontsize{27}{31}\selectfont\color{cream}The strongest software\par decisions are usually\par made outside the IDE.}\par
+\vspace{4mm}
+{\sffamily\fontsize{10.2}{14.5}\selectfont\color{cream!95}
+Rebuilding this project reinforced that senior engineering is about aligning user intent, policy, architecture, security and operational limits—not only implementing screens and endpoints.}\par
+\vspace{4mm}
+\begin{tcolorbox}[enhanced,colback=cream,colframe=cream,boxrule=0pt,arc=3mm,
+  left=4mm,right=4mm,top=3mm,bottom=3mm]
+  {\sffamily\bfseries\fontsize{8}{10}\selectfont\color{clay}NEXT LEVEL: FROM LOCAL PRODUCT TO PRODUCTION SYSTEM}\par
+  {\sffamily\fontsize{9.2}{12.5}\selectfont\color{ink}
+  Shared photo storage, email verification and recovery, production HTTPS, observability, and an appropriate search strategy as the collection scales.}
+\end{tcolorbox}
+\vspace{3mm}
+{\sffamily\fontsize{9.3}{13}\selectfont\color{cream!90}
+Source, architecture and implementation decisions:}\par
+\vspace{2mm}
+{\sffamily\bfseries\fontsize{10.5}{13}\selectfont\color{gold}
+\href{https://github.com/sajjadali54/countrycharms}{github.com/sajjadali54/countrycharms}}\par
+\vspace{2mm}
+{\sffamily\fontsize{9.3}{13}\selectfont\color{cream!90}
+Which engineering decision has changed the way you build products?}\par
+\vfill
+{\sffamily\fontsize{7.5}{9}\selectfont\color{cream!80}
+COUNTRY CHARM / ENGINEERING JOURNEY\hfill SAJJAD ALI\hspace{4mm}\textcolor{gold}{07 / 07}}
+\end{frame}
+
+\end{document}

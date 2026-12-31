@@ -1,0 +1,21 @@
+After four years in software development, I wanted to return to an undergraduate project and rebuild it with stronger product and engineering decisions.
+
+Country Charm became more than a React and Express application. Rebuilding it taught me about:
+
+Turning product problems into explicit rules
+Representing uncertainty in rankings
+Designing trust and ownership boundaries
+Building resilient architecture with Redis and MongoDB
+Protecting passwords, sessions, uploads and public data
+Treating tests as evidence—not proof
+The most valuable lesson wasn’t about adding more features.
+
+It was learning that senior engineering often happens outside the IDE: aligning user intent, product policy, system architecture, security and operational limits.
+
+I’ve documented the architecture and decisions in the repository:
+
+https://github.com/sajjadali54/countrycharms
+
+What engineering decision changed how you build products?
+
+#SoftwareEngineering #React #NodeJS #MongoDB #Redis #FullStack #SystemDesign #WebDevelopment

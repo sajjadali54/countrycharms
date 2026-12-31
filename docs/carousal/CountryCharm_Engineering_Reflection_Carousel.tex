@@ -1,0 +1,305 @@
+\documentclass[10pt]{beamer}
+
+% Country Charm - engineering reflection carousel
+% Build: pdflatex CountryCharm_Learning_Carousel.tex
+% Assets required: story.png and architecture.png in assets/.
+% The original architecture.svg is included for future editing, but is not
+% required at compile time. No Lato, Inkscape, svg package or shell-escape.
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{tgtermes}
+\usepackage[scaled=0.94]{helvet}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{calc,positioning}
+\usepackage[most]{tcolorbox}
+\usepackage{booktabs,array}
+\usepackage{hyperref}
+\usepackage{microtype}
+\usepackage{ragged2e}
+\usepackage{geometry}
+\geometry{paperwidth=8in,paperheight=10in,margin=0pt}
+
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}{}
+\setbeamersize{text margin left=0.58in,text margin right=0.58in}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\hyphenpenalty=10000
+\exhyphenpenalty=10000
+
+\definecolor{forest}{HTML}{1F4D3A}
+\definecolor{forestdeep}{HTML}{173C2D}
+\definecolor{softgreen}{HTML}{E4EDE4}
+\definecolor{clay}{HTML}{B04A2A}
+\definecolor{gold}{HTML}{F2B35D}
+\definecolor{cream}{HTML}{FAF7F0}
+\definecolor{ink}{HTML}{1D2D29}
+\definecolor{muted}{HTML}{63716B}
+\definecolor{line}{HTML}{D9DED6}
+\definecolor{whiteish}{HTML}{FFFEFA}
+\hypersetup{colorlinks=true,urlcolor=clay,pdfauthor={Sajjad Ali},pdftitle={Country Charm - Engineering Notes}}
+
+\newcommand{\eyebrow}[1]{{\sffamily\bfseries\fontsize{8}{10}\selectfont\color{clay}\MakeUppercase{#1}}}
+\newcommand{\hero}[1]{{\rmfamily\bfseries\fontsize{25}{29}\selectfont\color{forest}#1}}
+\newcommand{\bodycopy}[1]{{\sffamily\fontsize{10}{14}\selectfont\color{ink}\RaggedRight #1}}
+\newcommand{\smallcopy}[1]{{\sffamily\fontsize{8}{10.5}\selectfont\color{muted}\RaggedRight #1}}
+\newcommand{\labelcopy}[1]{{\sffamily\bfseries\fontsize{8}{10}\selectfont\color{forest}#1}}
+\newcommand{\footer}[1]{\vfill\vspace{1mm}\noindent{\color{line}\rule{\linewidth}{0.35pt}}\par\vspace{2mm}\noindent{\sffamily\fontsize{7.2}{9}\selectfont\color{muted}\hbox to \linewidth{ENGINEERING NOTES / COUNTRY CHARM\hfil SAJJAD ALI\hspace{4mm}\textcolor{clay}{#1 / 07}}}}
+\newtcolorbox{card}[1][]{enhanced,colback=whiteish,colframe=whiteish,boxrule=0pt,arc=2.5mm,left=3mm,right=3mm,top=2.5mm,bottom=2.5mm,#1}
+\newtcolorbox{greencard}[1][]{enhanced,colback=softgreen,colframe=softgreen,boxrule=0pt,arc=2.5mm,left=3mm,right=3mm,top=2.5mm,bottom=2.5mm,#1}
+\newtcolorbox{darkcard}[1][]{enhanced,colback=forest,colframe=forest,boxrule=0pt,arc=2.5mm,left=3.5mm,right=3.5mm,top=3mm,bottom=3mm,#1}
+\newcommand{\metric}[2]{\begin{minipage}[t]{0.29\linewidth}\centering{\sffamily\bfseries\fontsize{22}{25}\selectfont\color{gold}#1}\par{\sffamily\fontsize{8}{10}\selectfont\color{cream}#2}\end{minipage}}
+
+\begin{document}
+
+% 1 - A reflective opening, not a product cover.
+\setbeamercolor{background canvas}{bg=forest}
+\begin{frame}[plain]
+\color{cream}
+\begin{tikzpicture}[remember picture,overlay]
+  \fill[gold] ([xshift=-0.65in,yshift=-0.8in]current page.north east) circle (0.34in);
+  \fill[forestdeep] ([xshift=0in,yshift=0.0in]current page.south east) --
+    ([xshift=-2.2in,yshift=0.0in]current page.south east) --
+    ([xshift=0in,yshift=1.35in]current page.south east) -- cycle;
+\end{tikzpicture}
+\vspace*{0.42in}
+{\sffamily\bfseries\fontsize{8}{10}\selectfont\color{gold}A FULL-STACK REBUILD / ENGINEERING REFLECTION}\par
+\vspace{5mm}
+{\rmfamily\bfseries\fontsize{31}{36}\selectfont\color{cream}The UI wasn't\par the hard part.}\par
+\vspace{5mm}
+{\sffamily\fontsize{12}{17}\selectfont\color{cream!92}Rebuilding a travel-review app made me think harder about trust, evidence, permissions and failure than about screens and components.}\par
+\vspace{9mm}
+\begin{darkcard}[colback=forestdeep,colframe=forestdeep,left=5mm,right=5mm,top=5mm,bottom=5mm]
+  {\sffamily\bfseries\fontsize{9}{11}\selectfont\color{gold}THE QUESTION THAT CHANGED THE DESIGN}\par
+  \vspace{2mm}
+  {\rmfamily\bfseries\fontsize{22}{27}\selectfont\color{cream}5 stars $\neq$ an accurate review.}\par
+  \vspace{2mm}
+  {\sffamily\fontsize{9}{12}\selectfont\color{cream!85}Country Charm began as an undergraduate React project. Rebuilding it into a complete application gave me a reason to revisit the product rules as well as the code.}
+\end{darkcard}
+\vspace{8mm}
+{\sffamily\bfseries\fontsize{8}{10}\selectfont\color{gold}THE ENGINEERING THEMES}\par
+\vspace{2mm}
+{\sffamily\bfseries\fontsize{10}{13}\selectfont\color{cream}TRUST\hfill EVIDENCE\hfill PERMISSIONS\hfill RELIABILITY}\par
+\vfill
+{\sffamily\fontsize{8}{10}\selectfont\color{cream!78}PROJECT NOTES\hfill REACT / NODE.JS / MONGODB / REDIS / DOCKER}\par
+\end{frame}
+
+% 2 - The underlying problem and product question.
+\setbeamercolor{background canvas}{bg=cream}
+\begin{frame}[plain]
+\color{ink}
+\vspace*{0.30in}
+\eyebrow{01 / DEFINING THE PROBLEM}\par
+\vspace{2mm}
+\hero{A rating and an accuracy\par signal answer different questions.}\par
+\vspace{4mm}
+\begin{columns}[T,onlytextwidth]
+  \begin{column}{0.47\textwidth}
+    \begin{card}
+      \labelcopy{EXPERIENCE}\par
+      {\sffamily\bfseries\fontsize{17}{20}\selectfont\color{forest}Would I recommend it?}\par
+      \bodycopy{A star rating captures someone's experience with a place.}\par
+    \end{card}
+    \vspace{3mm}
+    \begin{greencard}
+      \labelcopy{ACCURACY}\par
+      {\sffamily\bfseries\fontsize{17}{20}\selectfont\color{forest}Was this review accurate?}\par
+      \bodycopy{A separate vote asks readers to assess the review itself.}\par
+    \end{greencard}
+    \vspace{3mm}
+    \bodycopy{I chose to keep these signals separate instead of treating a high star rating as proof that a review is trustworthy.}
+  \end{column}
+  \begin{column}{0.49\textwidth}
+    \includegraphics[width=3.12in]{assets/story.png}\par
+    \smallcopy{A story page shows both the star rating and the readers' accuracy verdict.}
+  \end{column}
+\end{columns}
+\vspace{3mm}
+\begin{greencard}
+  \bodycopy{The lesson: before choosing a data model or a UI component, be precise about the question the product is trying to answer.}
+\end{greencard}
+\footer{02}
+\end{frame}
+
+% 3 - A policy trade-off, framed as an engineering consequence.
+\setbeamercolor{background canvas}{bg=cream}
+\begin{frame}[plain]
+\color{ink}
+\vspace*{0.30in}
+\eyebrow{02 / A PRODUCT POLICY WITH CODE CONSEQUENCES}\par
+\vspace{2mm}
+\hero{When readers disagree,\par should a review disappear?}\par
+\vspace{4mm}
+\begin{columns}[T,onlytextwidth]
+  \begin{column}{0.47\textwidth}
+    \begin{card}
+      \labelcopy{OPTION A}\par
+      {\sffamily\bfseries\fontsize{16}{19}\selectfont\color{muted}Remove it}\par
+      \bodycopy{The disagreement is hidden from the next reader. It also raises questions about who decides and how to appeal.}
+    \end{card}
+  \end{column}
+  \begin{column}{0.47\textwidth}
+    \begin{greencard}
+      \labelcopy{OPTION B / MY CHOICE}\par
+      {\sffamily\bfseries\fontsize{16}{19}\selectfont\color{forest}Show a warning}\par
+      \bodycopy{Keep the review visible and make the disagreement explicit with a Disputed label.}
+    \end{greencard}
+  \end{column}
+\end{columns}
+\vspace{5mm}
+\begin{darkcard}
+  {\sffamily\bfseries\fontsize{9}{11}\selectfont\color{gold}THE RULE I IMPLEMENTED}\par
+  \vspace{2mm}
+  \metric{5+}{votes required}\hfill
+  \metric{$\geq$60\%}{say not accurate}\hfill
+  \metric{Visible}{Disputed label}\par
+  \vspace{3mm}
+  {\sffamily\fontsize{9}{12}\selectfont\color{cream!90}The label can disappear if later votes change the balance. The rule makes disagreement visible; it does not claim that community voting guarantees truth.}
+\end{darkcard}
+\vspace{3mm}
+\bodycopy{My takeaway: a product policy is not just copy on a screen. It becomes a rule the backend must enforce consistently.}
+\footer{03}
+\end{frame}
+
+% 4 - ranking and sample-size evidence.
+\setbeamercolor{background canvas}{bg=cream}
+\begin{frame}[plain]
+\color{ink}
+\vspace*{0.30in}
+\eyebrow{03 / RANKING WITH LIMITED EVIDENCE}\par
+\vspace{2mm}
+\hero{A 100\% score can be\par weaker evidence.}\par
+\vspace{3mm}
+\bodycopy{A raw percentage ignores how many people voted. One positive vote gives 100\%, but it should not automatically outrank 19 positive votes out of 20.}\par
+\vspace{3mm}
+\begin{card}
+  \labelcopy{EXAMPLES FROM THE PROJECT'S DOCUMENTED WILSON SCORE TABLE}\par
+  \vspace{2mm}
+  \renewcommand{\arraystretch}{1.45}
+  {\sffamily\fontsize{9}{11}\selectfont
+  \setlength{\tabcolsep}{5pt}
+  \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l c c l}
+    \toprule
+    {\bfseries Votes} & {\bfseries Accurate} & {\bfseries Wilson score} & {\bfseries Interpretation}\\
+    \midrule
+    19 of 20 & 95\% & {\bfseries\color{forest}0.764} & Larger sample\\
+    5 of 5 & 100\% & {\bfseries\color{forest}0.566} & Positive, fewer votes\\
+    1 of 1 & 100\% & {\bfseries\color{forest}0.207} & Too early to tell\\
+    \bottomrule
+  \end{tabular*}}
+\end{card}
+\vspace{4mm}
+\begin{greencard}
+  \labelcopy{IMPLEMENTATION DECISION}\par
+  \bodycopy{I used the lower bound of the Wilson score interval for the ``Most trusted'' sort. It gives the ranking a way to account for uncertainty when the number of votes is small.}
+\end{greencard}
+\vspace{2mm}
+\smallcopy{These are illustrative values transcribed from the project's documentation, not live application metrics.}\par\vspace{1mm}
+\bodycopy{The lesson: choosing a ranking formula changes what the product rewards.}
+\footer{04}
+\end{frame}
+
+% 5 - actual user architecture diagram, with emphasis on isolation and fallbacks.
+\setbeamercolor{background canvas}{bg=cream}
+\begin{frame}[plain]
+\color{ink}
+\vspace*{0.23in}
+\eyebrow{04 / SYSTEM BOUNDARIES}\par
+\vspace{1.5mm}
+\hero{Architecture is also about\par containing failure.}\par
+\vspace{2mm}
+\bodycopy{Only nginx is exposed to the browser. The API, MongoDB and Redis sit on a private Docker network. MongoDB is the source of truth; Redis is an optional cache.}\par
+\vspace{2mm}
+\begin{center}
+  \includegraphics[width=6.75in,height=5.55in,keepaspectratio]{assets/architecture.png}
+\end{center}
+\vspace{1mm}
+\begin{darkcard}
+  {\sffamily\bfseries\fontsize{9}{11}\selectfont\color{gold}ONE FAILURE-PATH DECISION}\par
+  {\sffamily\fontsize{9.2}{12.5}\selectfont\color{cream}If Redis is unavailable, public lists fall back to MongoDB. Losing the cache affects speed, not stored data. Sessions are stored in MongoDB too, so clearing the cache does not log everyone out.}
+\end{darkcard}
+\footer{05}
+\end{frame}
+
+% 6 - Security and testing, written as trust boundaries.
+\setbeamercolor{background canvas}{bg=cream}
+\begin{frame}[plain]
+\color{ink}
+\vspace*{0.27in}
+\eyebrow{05 / TRUST BOUNDARIES IN THE IMPLEMENTATION}\par
+\vspace{2mm}
+\hero{I stopped treating the\par browser as trusted.}\par
+\vspace{3mm}
+\begin{columns}[T,onlytextwidth]
+  \begin{column}{0.48\textwidth}
+    \begin{card}
+      \labelcopy{AUTHENTICATION}\par
+      \bodycopy{Passwords use scrypt. Sessions use HttpOnly and SameSite cookies rather than browser-readable login tokens.}
+    \end{card}
+    \vspace{2.5mm}
+    \begin{card}
+      \labelcopy{AUTHORIZATION}\par
+      \bodycopy{The API checks ownership on edit and delete requests. Hiding a button is not the security boundary.}
+    \end{card}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+    \begin{card}
+      \labelcopy{DATA EXPOSURE}\par
+      \bodycopy{Public responses use an explicit allowlist. New fields stay private until deliberately added.}
+    \end{card}
+    \vspace{2.5mm}
+    \begin{card}
+      \labelcopy{FILE UPLOADS}\par
+      \bodycopy{The API checks file content bytes, not only the supplied filename or extension.}
+    \end{card}
+  \end{column}
+\end{columns}
+\vspace{4mm}
+\begin{darkcard}
+  {\sffamily\bfseries\fontsize{27}{30}\selectfont\color{gold}59}\hspace{2mm}{\sffamily\bfseries\fontsize{12}{15}\selectfont\color{cream}automated tests}\par
+  \vspace{1mm}
+  {\sffamily\fontsize{9}{12}\selectfont\color{cream!90}24 API tests + 35 frontend tests. Coverage includes ownership, privacy, voting, uploads, sorting, filters, maps and account pages.}
+\end{darkcard}
+\vspace{2mm}
+\smallcopy{A test count is not proof that a system is correct. The useful part is testing important things that must not happen.}
+\footer{06}
+\end{frame}
+
+% 7 - honest limitations and reflective close.
+\setbeamercolor{background canvas}{bg=forest}
+\begin{frame}[plain]
+\color{cream}
+\begin{tikzpicture}[remember picture,overlay]
+  \fill[gold] ([xshift=-0.55in,yshift=-0.68in]current page.north east) circle (0.28in);
+  \fill[forestdeep] ([xshift=0in,yshift=0in]current page.south east) -- ([xshift=-2in,yshift=0in]current page.south east) -- ([xshift=0in,yshift=1.2in]current page.south east) -- cycle;
+\end{tikzpicture}
+\vspace*{0.27in}
+{\sffamily\bfseries\fontsize{8}{10}\selectfont\color{gold}06 / WHAT I WOULD FIX NEXT}\par
+\vspace{2mm}
+{\rmfamily\bfseries\fontsize{26}{30}\selectfont\color{cream}A working local app\par isn't a production system.}\par
+\vspace{4mm}
+{\sffamily\fontsize{10}{14}\selectfont\color{cream!92}The project is currently designed to run locally with Docker Compose. Before a public launch, I would address:}\par
+\vspace{2mm}
+\begin{tcolorbox}[enhanced,colback=cream,colframe=cream,boxrule=0pt,arc=2.5mm,left=4mm,right=4mm,top=3mm,bottom=3mm]
+  {\sffamily\bfseries\fontsize{9}{12}\selectfont\color{forest}
+  - Shared cloud storage for photos across multiple servers\par
+  - Email verification and password reset\par
+  - Production HTTPS and deployment configuration\par
+  - Correct visitor IP forwarding for rate limits\par
+  - A search index for a much larger collection\par
+  - Stronger controls against spam}
+\end{tcolorbox}
+\vspace{4mm}
+{\sffamily\bfseries\fontsize{9}{11}\selectfont\color{gold}THE BIGGEST LESSON}\par
+{\rmfamily\bfseries\fontsize{17}{21}\selectfont\color{cream}The happy path is a milestone,\par not the finish line.}\par
+\vspace{3mm}
+{\sffamily\fontsize{9}{12}\selectfont\color{cream!90}The quality of a system shows up in its boundaries: what it protects, what it does when a dependency fails, and what it is honest about not solving yet.}\par
+\vspace{4mm}
+{\sffamily\bfseries\fontsize{9.5}{12}\selectfont\color{gold}\href{https://github.com/sajjadali54/countrycharms}{github.com/sajjadali54/countrycharms}}\par
+\vfill
+{\sffamily\fontsize{7.2}{9}\selectfont\color{cream!78}ENGINEERING NOTES / COUNTRY CHARM\hfill SAJJAD ALI\hspace{4mm}\textcolor{gold}{07 / 07}}
+\end{frame}
+
+\end{document}
