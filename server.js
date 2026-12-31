@@ -24,7 +24,14 @@ app.use(
 );
 app.use(express.json({ limit: "7mb" }));
 fs.mkdirSync(path.join(__dirname, "uploads"), { recursive: true });
-app.use("/uploads", express.static(path.join(__dirname, "uploads")));
+app.use(
+  "/uploads",
+  express.static(path.join(__dirname, "uploads"), {
+    setHeaders(res) {
+      res.setHeader("X-Content-Type-Options", "nosniff");
+    },
+  })
+);
 app.use("/api/posts", postsRouter);
 
 app.get("/api/health", (_req, res) => {

@@ -7,10 +7,18 @@ const Post = require("../models/Post");
 
 const router = express.Router();
 
+// The saved extension comes from this list, never from the client's filename.
+const imageExtensions = {
+  "image/jpeg": ".jpg",
+  "image/png": ".png",
+  "image/gif": ".gif",
+  "image/webp": ".webp",
+};
+
 const storage = multer.diskStorage({
   destination: path.join(__dirname, "..", "uploads"),
   filename(_req, file, callback) {
-    const extension = path.extname(file.originalname).toLowerCase();
+    const extension = imageExtensions[file.mimetype];
     callback(null, `${Date.now()}-${Math.round(Math.random() * 1e9)}${extension}`);
   },
 });
@@ -19,8 +27,7 @@ const upload = multer({
   storage,
   limits: { fileSize: 5 * 1024 * 1024 },
   fileFilter(_req, file, callback) {
-    const allowed = ["image/jpeg", "image/png", "image/gif", "image/webp"];
-    if (!allowed.includes(file.mimetype)) {
+    if (!Object.hasOwn(imageExtensions, file.mimetype)) {
       const error = new Error("Only JPG, PNG, GIF, and WebP images are allowed");
       error.status = 400;
       return callback(error);
@@ -52,16 +59,21 @@ async function removeUploadedFile(req) {
   }
 }
 
+function escapeRegex(text) {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
 function buildQuery(query) {
   const filter = {};
   if (query.category && query.category !== "All") filter.category = query.category;
   if (query.country) filter.country = query.country;
   if (query.city) filter.city = query.city;
   if (query.search) {
+    const search = escapeRegex(String(query.search));
     filter.$or = [
-      { title: { $regex: query.search, $options: "i" } },
-      { body: { $regex: query.search, $options: "i" } },
-      { tags: { $regex: query.search, $options: "i" } },
+      { title: { $regex: search, $options: "i" } },
+      { body: { $regex: search, $options: "i" } },
+      { tags: { $regex: search, $options: "i" } },
     ];
   }
   return filter;
@@ -69,8 +81,14 @@ function buildQuery(query) {
 
 async function invalidatePostCache(redis) {
   if (!redis?.isReady) return;
-  for await (const key of redis.scanIterator({ MATCH: "posts:*", COUNT: 100 })) {
-    await redis.del(key);
+  try {
+    // Each iteration yields a batch of keys, which can be empty.
+    for await (const keys of redis.scanIterator({ MATCH: "posts:*", COUNT: 100 })) {
+      if (keys.length) await redis.del(keys);
+    }
+  } catch (error) {
+    // The post is already saved, so a cache problem must not fail the request.
+    console.error("Failed to invalidate post cache:", error.message);
   }
 }
 
@@ -89,6 +107,7 @@ router.get("/", async (req, res, next) => {
 
     const [posts, count] = await Promise.all([
       Post.find(filter)
+        .select("-email") // Emails are private
         .sort({ createdAt: -1 })
         .skip((page - 1) * limit)
         .limit(limit)
@@ -141,7 +160,8 @@ router.post("/", createLimiter, upload.single("image"), async (req, res, next) =
     });
 
     await invalidatePostCache(getRedis(req));
-    res.status(201).json(post);
+    const { email: _email, ...publicPost } = post.toObject();
+    res.status(201).json(publicPost);
   } catch (error) {
     await removeUploadedFile(req);
     next(error);
