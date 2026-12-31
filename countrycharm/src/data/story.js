@@ -10,4 +10,7 @@ export const fetchComments = (id, { before, signal } = {}) =>
 export const addComment = (id, comment) =>
   request(`/posts/${id}/comments`, { method: "POST", body: comment });
 
-export const reportComment = (commentId) => request(`/comments/${commentId}/report`, { method: "POST" });
+export const updateComment = (commentId, body) =>
+  request(`/comments/${commentId}`, { method: "PUT", body: { body } });
+
+export const deleteComment = (commentId) => request(`/comments/${commentId}`, { method: "DELETE" });

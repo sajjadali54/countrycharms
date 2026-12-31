@@ -11,7 +11,7 @@ Country Charm is a React travel/community project originally created during unde
 - MongoDB persistence
 - Redis caching
 - Local image uploads
-- Accounts, moderation, reactions and comments
+- Accounts, reactions and comments, with no moderators
 - A one-command local setup with Docker Compose
 
 It is a portfolio project that people run locally. It will not be deployed.
@@ -62,13 +62,13 @@ Main frontend behavior:
 - Filters and page live in the address bar, so results can be shared and Back returns to the same list
 - Each post has its own story page at `/posts/:id` with reactions, comments and related stories
 - Skeleton cards while loading, and an error state with a retry button
-- Add Post modal submits a post for review; it is not public until approved
+- Add Post modal publishes a post at once; guests are warned that they cannot change it later
 - Text drafts persist in `sessionStorage`; closing the modal keeps the draft
 - Images are checked and previewed in the browser, then sent as `multipart/form-data`
 - Posts without a photo (or with a broken one) show a drawn SVG scene from `PostArt.jsx`
 - Design: colours, fonts, radii and shadows are CSS variables in `src/index.css`, which also themes Bootstrap. Reuse those variables instead of new hard-coded colours.
 - Fonts (Fraunces for headings, DM Sans for text) are self-hosted through Fontsource
-- `/login`, `/account` (own posts), and `/moderation`, which needs a moderator account
+- `/login`, and `/account` for editing or deleting your own posts
 - `AuthContext.js` holds the logged-in user. Page guards are only for convenience; the API does the real checks
 
 Important frontend files:
@@ -82,13 +82,10 @@ countrycharm/src/containers/SearchPost.js
 countrycharm/src/containers/StoryPage.js
 countrycharm/src/containers/LoginPage.js
 countrycharm/src/containers/AccountPage.js
-countrycharm/src/containers/Moderation.js
-countrycharm/src/containers/CommentQueue.js   reported comments, used by Moderation.js
 countrycharm/src/data/api.js                  shared fetch helper and image URLs
 countrycharm/src/data/posts.js
 countrycharm/src/data/account.js
 countrycharm/src/data/story.js
-countrycharm/src/data/moderation.js
 countrycharm/src/components/AuthContext.js
 countrycharm/src/components/hero/              hero with keyword search
 countrycharm/src/components/post/
@@ -118,12 +115,11 @@ Structure:
 ```text
 backend/server.js             connects to MongoDB and Redis, then starts the app
 backend/app.js                middleware, routes and error handling
-backend/routes/               posts, discussion (reactions, comments), auth, account, moderation
-backend/middleware/           upload, session, auth (loadUser, requireUser, requireModerator)
+backend/routes/               posts, discussion (reactions, comments), auth, account
+backend/middleware/           upload, session, auth (loadUser, requireUser)
 backend/models/               Post, Comment, Reaction, User
 backend/utils/                cache, pagination, password, validatePost
 backend/data/                 sample stories and demo accounts
-backend/scripts/create-admin.js
 backend/test/api.test.js
 ```
 
@@ -131,60 +127,57 @@ API:
 
 ```text
 GET   /api/health
-GET   /api/posts                          approved posts only
+GET   /api/posts                          newest first
 GET   /api/posts/:id                      { post, reactions, related }
 PUT   /api/posts/:id/reaction             { value: "like" / "dislike" / null } (accounts)
 GET   /api/posts/:id/comments             ?before=<last comment id>
 POST  /api/posts/:id/comments             { body, parentId? } (accounts)
-POST  /api/comments/:id/report            (accounts)
-POST  /api/posts                          submit a post; returns id, title, status
+PUT   /api/comments/:id                   { body } (own comments)
+DELETE /api/comments/:id                  own comments
+POST  /api/posts                          publish a post; returns id, title
 POST  /api/auth/register
 POST  /api/auth/login
 GET   /api/auth/me
 POST  /api/auth/logout
-GET   /api/account/posts                  own posts with status and note
-PUT   /api/account/posts/:id              edit; goes back to pending
+GET   /api/account/posts                  own posts
+PUT   /api/account/posts/:id              edit; sets editedAt
 DELETE /api/account/posts/:id
-GET   /api/moderation/posts               ?status=pending&page=1&limit=10 (moderators; status can also be "disputed")
-PATCH /api/moderation/posts/:id/status    { status, note } (moderators)
-GET   /api/moderation/comments            ?filter=reported / hidden / visible (moderators)
-PATCH /api/moderation/comments/:id/status { status: "visible" / "hidden" } (moderators)
 ```
 
 `GET /api/posts` accepts `category`, `country`, `city`, `search`, `page` and `limit` (max 100).
 
-Moderation:
+Ownership (this replaced moderation, at the user's request):
 
-- New posts are always `pending`. Decisions: `approved`, `rejected`, `changes_requested`.
-- A note is required unless approving. Each decision is added to `moderationHistory`.
-- Posts with no `status` predate moderation and count as approved (`statusFilter` in `models/Post.js`).
-- Members see the status and latest note under "My posts". Guests can submit posts but cannot track them.
+- There are no moderators, roles, review queues or reports. Do not add them back unless asked.
+- Everything is public at once. Only the account that wrote a post or comment can edit or delete it.
+- Guests can publish posts, but nobody owns those, so they cannot be changed later.
+- Edited posts and comments are marked as edited, because people may have voted on the earlier version.
+- Emails are collected only for login, never with a post.
 
 Reactions and comments:
 
 - Reactions answer "Was this review accurate?": `like` means accurate, `dislike` means not accurate.
-- Reactions, comments, replies and reports need an account. Reading and submitting posts do not.
+- Reactions, comments and replies need an account. Reading and submitting posts do not.
 - One reaction per account per post, enforced by a unique index. Authors cannot rate their own post.
-- A post with 5+ votes and 60%+ "not accurate" is labelled "Disputed by readers" (`utils/publicPosts.js`). It is never hidden automatically.
-- Comments are plain text and append-only, and show the alias of the writer. Replies are one level deep.
-- Moderators hide comments instead of deleting them; hiding a comment hides its replies. Setting a reported comment to `visible` clears its reports.
+- A post with 5+ votes and 60%+ "not accurate" is labelled "Disputed by readers" (`utils/publicPosts.js`). It is never hidden. This is how the community warns about poor reviews.
+- Comments are plain text and show the alias of the writer. Replies are one level deep.
+- Deleting a comment that has replies leaves an empty placeholder, which goes when its last reply is deleted.
 
 Validation:
 
 - Title 5-120 characters, body 50-5000, category Place/Hotel/Food, country required, city optional
-- Email format checked when provided
 - Images: JPG, PNG, GIF or WebP, max 5 MB, and the first bytes must match the type
 
 Security decisions:
 
-- Public responses include only `PUBLIC_FIELDS` in `models/Post.js`. Never return email or moderation fields publicly.
+- Public responses include only `PUBLIC_FIELDS` in `models/Post.js`. Never return owner IDs or emails publicly.
 - Logins use an HttpOnly, SameSite=Lax session cookie, stored in MongoDB because Redis is optional.
 - The CORS allowlist rejects unknown origins with 403, which also protects against CSRF.
 - Passwords are hashed with scrypt. Failed logins are rate limited.
-- The database stores `/uploads/<name>` paths; image URLs sent by clients are ignored, so an approved image cannot be swapped.
+- The database stores `/uploads/<name>` paths; image URLs sent by clients are ignored, so a post cannot point at an outside image.
 - In production `SESSION_SECRET` is required, cookies need HTTPS, and one proxy is trusted.
 
-Caching: Redis caches public lists for `REDIS_CACHE_TTL` seconds and is cleared after each moderation decision. The API works without Redis.
+Caching: Redis caches public lists for `REDIS_CACHE_TTL` seconds and is cleared whenever a post is added, changed, deleted or becomes disputed. The API works without Redis.
 
 Local setup:
 
@@ -193,7 +186,6 @@ cd backend
 Copy-Item .env.example .env
 npm install
 npm run seed            # replaces all posts, comments and reactions with the sample stories
-npm run create-admin
 npm start
 ```
 
@@ -211,13 +203,15 @@ Tests: `npm test` in `backend` (needs MongoDB; uses its own `countrycharm_test` 
 
 ## Current known behavior and constraints
 
-- Anyone can submit a post; only moderators can publish it.
 - Anyone can register as a normal user. There is no email verification or password reset.
 - Visitor and login cookies need the frontend and API on the same site in production (for example, two subdomains).
-- Static hosts such as GitHub Pages need a fallback to `index.html` for `/posts/:id` and `/moderation` links.
-- Admins are created with `npm run create-admin`.
+- Static hosts such as GitHub Pages need a fallback to `index.html` for direct links such as `/posts/:id`.
 - Files uploaded to `backend/uploads/` are not production-safe; use cloud storage in production.
-- Uploaded images have random names but are reachable by URL before approval.
+- With no moderators, spam is limited only by rate limits and the "Disputed" label.
+
+## Earlier planning notes
+
+The sections from here to the implementation order are older ideas. Where they mention moderation, the ownership rules above replace them.
 
 ## User-requested future direction
 

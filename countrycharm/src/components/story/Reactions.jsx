@@ -9,7 +9,7 @@ const OPTIONS = [
   { value: 'dislike', count: 'dislikes', label: 'Not accurate', Icon: HandThumbsDown, ActiveIcon: HandThumbsDownFill },
 ];
 
-function Reactions({ postId, reactions, onChange }) {
+function Reactions({ postId, reactions, isOwnPost, onChange }) {
   const { user } = useAuth();
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState('');
@@ -48,7 +48,7 @@ function Reactions({ postId, reactions, onChange }) {
               type="button"
               className={`btn ${isActive ? 'btn-primary' : 'btn-quiet'} d-flex align-items-center gap-2`}
               aria-pressed={isActive}
-              disabled={!user}
+              disabled={!user || isOwnPost}
               onClick={() => handleClick(value)}
             >
               <ShownIcon size={18} aria-hidden="true" />
@@ -57,6 +57,7 @@ function Reactions({ postId, reactions, onChange }) {
           );
         })}
       </div>
+      {isOwnPost && <p className="mb-0 w-100">Only other readers can rate your story.</p>}
       {!user && <p className="mb-0 w-100"><LoginLink>Log in to have your say</LoginLink></p>}
       {error && <p className="text-danger mb-0 w-100" role="alert">{error}</p>}
     </section>

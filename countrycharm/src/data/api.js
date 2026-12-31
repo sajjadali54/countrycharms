@@ -7,7 +7,7 @@ export async function request(path, { method = "GET", body, signal } = {}) {
     response = await fetch(`${API_URL}${path}`, {
       method,
       signal,
-      credentials: "include", // Sends the moderator's login cookie
+      credentials: "include", // Sends the login cookie
       headers: body && !isFormData ? { "Content-Type": "application/json" } : undefined,
       body: isFormData || !body ? body : JSON.stringify(body),
     });

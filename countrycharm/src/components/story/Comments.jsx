@@ -2,13 +2,13 @@ import React, { useEffect, useState } from 'react';
 import { Alert, Button, Form } from 'react-bootstrap';
 import { useAuth } from '../AuthContext';
 import LoginLink from '../LoginLink';
-import { addComment, fetchComments, reportComment } from '../../data/story';
+import { addComment, deleteComment, fetchComments, updateComment } from '../../data/story';
 import { formatDate } from '../../data/utils';
 
 const MAX_LENGTH = 1000;
 
-function CommentForm({ id, label, placeholder, submitLabel, onSubmit, onCancel }) {
-  const [body, setBody] = useState('');
+function CommentForm({ id, label, placeholder, submitLabel, initialBody = '', onSubmit, onCancel }) {
+  const [body, setBody] = useState(initialBody);
   const [error, setError] = useState('');
   const [isSaving, setIsSaving] = useState(false);
 
@@ -55,18 +55,32 @@ function CommentForm({ id, label, placeholder, submitLabel, onSubmit, onCancel }
   );
 }
 
-function Comment({ comment, onReply, children }) {
+function Comment({ comment, onReply, onSave, onDelete, children }) {
   const { user } = useAuth();
-  const [message, setMessage] = useState('');
+  // Which question or form is open: '', 'edit' or 'delete'
+  const [mode, setMode] = useState('');
+  const [error, setError] = useState('');
 
-  const handleReport = async () => {
+  const handleDelete = async () => {
     try {
-      await reportComment(comment.id);
-      setMessage('Reported. Thank you.');
+      await onDelete(comment);
+      setMode('');
     } catch (err) {
-      setMessage(err.message);
+      setError(err.message);
     }
   };
+
+  if (comment.isDeleted) {
+    return (
+      <li className="comment">
+        <span className="comment-avatar" aria-hidden="true">–</span>
+        <div className="comment-content">
+          <p className="text-muted fst-italic">This comment was deleted by its writer.</p>
+          {children}
+        </div>
+      </li>
+    );
+  }
 
   return (
     <li className="comment">
@@ -76,19 +90,44 @@ function Comment({ comment, onReply, children }) {
           <strong>{comment.name}</strong>
           {comment.isAuthor && <span className="author-badge">Author</span>}
           <time dateTime={comment.createdAt}>{formatDate(comment.createdAt)}</time>
+          {comment.isEdited && <span className="text-muted small"> · edited</span>}
         </p>
-        <p className="comment-body">{comment.body}</p>
-        {user && (
+        {mode === 'edit' ? (
+          <CommentForm
+            id={`edit-${comment.id}`}
+            label="Edit your comment"
+            submitLabel="Save"
+            initialBody={comment.body}
+            onSubmit={async (body) => {
+              await onSave(comment, body);
+              setMode('');
+            }}
+            onCancel={() => setMode('')}
+          />
+        ) : (
+          <p className="comment-body">{comment.body}</p>
+        )}
+        {user && !mode && (
           <div className="comment-actions">
             {onReply && (
               <button type="button" onClick={onReply} aria-label={`Reply to ${comment.name}`}>Reply</button>
             )}
-            {!message && (
-              <button type="button" onClick={handleReport} aria-label={`Report comment by ${comment.name}`}>Report</button>
+            {comment.isMine && (
+              <>
+                <button type="button" onClick={() => setMode('edit')} aria-label="Edit your comment">Edit</button>
+                <button type="button" onClick={() => setMode('delete')} aria-label="Delete your comment">Delete</button>
+              </>
             )}
-            <span role="status">{message}</span>
           </div>
         )}
+        {mode === 'delete' && (
+          <div className="d-flex flex-wrap align-items-center gap-2" role="group" aria-label="Confirm deleting">
+            <span>Delete this comment for good?</span>
+            <Button variant="danger" size="sm" onClick={handleDelete}>Yes, delete</Button>
+            <Button variant="quiet" size="sm" onClick={() => setMode('')}>Keep it</Button>
+          </div>
+        )}
+        {error && <p className="text-danger small mb-0" role="alert">{error}</p>}
         {children}
       </div>
     </li>
@@ -147,6 +186,27 @@ function Comments({ postId }) {
     setReplyingTo(null);
   };
 
+  const handleSave = async (target, body) => {
+    const changes = await updateComment(target.id, body);
+    const update = (comment) => (comment.id === target.id ? { ...comment, ...changes } : comment);
+    setComments((shown) => shown.map((comment) => ({ ...update(comment), replies: comment.replies.map(update) })));
+  };
+
+  // Follows the server: a comment with replies becomes an empty placeholder until its last reply is gone
+  const handleDelete = async (target) => {
+    await deleteComment(target.id);
+    setComments((shown) =>
+      shown
+        .map((comment) => ({
+          ...comment,
+          isDeleted: comment.isDeleted || comment.id === target.id,
+          replies: comment.replies.filter((reply) => reply.id !== target.id),
+        }))
+        .filter((comment) => !comment.isDeleted || comment.replies.length > 0)
+    );
+    setCount((total) => total - 1);
+  };
+
   return (
     <section className="comments" aria-labelledby="comments-title">
       <h2 id="comments-title">Comments{count > 0 && ` (${count})`}</h2>
@@ -165,10 +225,18 @@ function Comments({ postId }) {
       </div>
       <ul className="comment-list">
         {comments.map((comment) => (
-          <Comment key={comment.id} comment={comment} onReply={() => setReplyingTo(comment.id)}>
+          <Comment
+            key={comment.id}
+            comment={comment}
+            onReply={() => setReplyingTo(comment.id)}
+            onSave={handleSave}
+            onDelete={handleDelete}
+          >
             {comment.replies.length > 0 && (
               <ul className="comment-replies">
-                {comment.replies.map((reply) => <Comment key={reply.id} comment={reply} />)}
+                {comment.replies.map((reply) => (
+                  <Comment key={reply.id} comment={reply} onSave={handleSave} onDelete={handleDelete} />
+                ))}
               </ul>
             )}
             {user && replyingTo === comment.id && (

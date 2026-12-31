@@ -2,9 +2,10 @@ import React, { Component } from 'react';
 
 import { Modal, Button, Form, Row, Col, Alert } from 'react-bootstrap';
 
-import { CloudUpload, Envelope, GeoAlt, Globe, Person, Send, TextLeft, Upload } from 'react-bootstrap-icons';
+import { CloudUpload, GeoAlt, Globe, Person, Send, TextLeft, Upload } from 'react-bootstrap-icons';
 
 import CategoryIcon from '../components/CategoryIcon';
+import LoginLink from '../components/LoginLink';
 import { getImageUrl } from '../data/api';
 import { countries, placeData } from '../data/Countries';
 
@@ -31,7 +32,6 @@ class AddPost extends Component {
       city: '',
       title: '',
       name: '',
-      email: '',
       desc: '',
       ...saved,
       image: null,
@@ -102,7 +102,7 @@ class AddPost extends Component {
 
   validateForm = () => {
     const errors = {};
-    const { title, desc, email, category } = this.state;
+    const { title, desc, category } = this.state;
 
     if (!title.trim()) {
       errors.title = 'Title is required';
@@ -114,10 +114,6 @@ class AddPost extends Component {
       errors.desc = 'Description is required';
     } else if (desc.trim().length < 50) {
       errors.desc = 'Description must be at least 50 characters';
-    }
-
-    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      errors.email = 'Please enter a valid email address';
     }
 
     if (!category) {
@@ -144,7 +140,6 @@ class AddPost extends Component {
     postData.append('city', this.state.city);
     postData.append('title', this.state.title);
     postData.append('name', this.state.name); // The API fills in an alias when this is empty
-    if (!this.props.user) postData.append('email', this.state.email);
     postData.append('body', this.state.desc);
     if (this.state.image instanceof File) {
       postData.append('image', this.state.image);
@@ -181,7 +176,6 @@ class AddPost extends Component {
       city: '',
       title: '',
       name: '',
-      email: '',
       desc: '',
       image: null,
       previewUrl: null,
@@ -201,7 +195,7 @@ class AddPost extends Component {
 
   render() {
     const { trigger, post, user } = this.props;
-    const { category, country, city, title, name, email, desc, errors, isSubmitting, cities, previewUrl } = this.state;
+    const { category, country, city, title, name, desc, errors, isSubmitting, cities, previewUrl } = this.state;
 
     return (
       <Modal
@@ -218,7 +212,7 @@ class AddPost extends Component {
           <div>
             <Modal.Title id="share-title">{post ? 'Edit your post' : 'Share a post'}</Modal.Title>
             <p className="text-muted mb-0">
-              {post ? 'A moderator reviews every change before it is public.' : 'Tell others about somewhere worth the trip.'}
+              {post ? 'Readers will see that it was edited.' : 'Tell others about somewhere worth the trip.'}
             </p>
           </div>
         </Modal.Header>
@@ -227,6 +221,13 @@ class AddPost extends Component {
           {errors.submit && (
             <Alert variant="danger" className="mb-4">
               {errors.submit}
+            </Alert>
+          )}
+
+          {!post && !user && (
+            <Alert variant="warning" className="mb-4">
+              You are posting as a guest. Nobody can edit or delete a guest post later, not even you.{' '}
+              <LoginLink>Log in first</LoginLink> to stay in control. Your text will be saved.
             </Alert>
           )}
 
@@ -406,33 +407,6 @@ class AddPost extends Component {
                     />
                   </Form.Group>
                 </Col>
-                {!user && (
-                <Col md={6}>
-                  <Form.Group controlId="postEmail">
-                    <Form.Label className="d-flex align-items-center gap-2">
-                      <Envelope size={16} />
-                      Email Address
-                    </Form.Label>
-                    <Form.Control
-                      type="email"
-                      name="email"
-                      value={email}
-                      onChange={this.handleInputChange}
-                      placeholder="your.email@example.com"
-                      maxLength={120}
-                      isInvalid={!!errors.email}
-                    />
-                    {errors.email && (
-                      <Form.Control.Feedback type="invalid">
-                        {errors.email}
-                      </Form.Control.Feedback>
-                    )}
-                    <Form.Text className="text-muted">
-                      Only our moderators can see your email
-                    </Form.Text>
-                  </Form.Group>
-                </Col>
-                )}
               </Row>
             </div>
           </Form>
@@ -467,12 +441,12 @@ class AddPost extends Component {
                 {isSubmitting ? (
                   <>
                     <span className="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
-                    Submitting...
+                    Saving...
                   </>
                 ) : (
                   <>
                     <Send size={16} className="me-2" aria-hidden="true" />
-                    {post ? 'Save Changes' : 'Submit for Review'}
+                    {post ? 'Save Changes' : 'Publish'}
                   </>
                 )}
               </Button>

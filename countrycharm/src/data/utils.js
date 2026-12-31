@@ -7,10 +7,3 @@ export const formatDate = (date) =>
   new Date(date).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 
 export const formatLocation = ({ city, country }) => [city, country].filter(Boolean).join(", ");
-
-export const STATUS_LABELS = {
-  pending: "Pending",
-  approved: "Approved",
-  changes_requested: "Changes requested",
-  rejected: "Rejected",
-};

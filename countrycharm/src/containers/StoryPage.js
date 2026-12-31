@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Calendar3, Clock, GeoAlt, Link45deg, Person } from 'react-bootstrap-icons';
+import { ArrowLeft, Calendar3, Clock, GeoAlt, Link45deg, Pencil, Person } from 'react-bootstrap-icons';
 
 import CategoryIcon from '../components/CategoryIcon';
 import Footer from '../components/Footer';
@@ -79,9 +79,11 @@ function Story({ post, reactions: initialReactions, related }) {
               <li><GeoAlt aria-hidden="true" /> {formatLocation(post)}</li>
               <li><Person aria-hidden="true" /> Shared by {post.name}</li>
               <li><Calendar3 aria-hidden="true" /> {formatDate(post.createdAt)}</li>
+              {post.editedAt && <li><Pencil aria-hidden="true" /> Edited {formatDate(post.editedAt)}</li>}
               <li><Clock aria-hidden="true" /> {readingMinutes(post.body)} min read</li>
             </ul>
             <CopyLinkButton />
+            {post.isMine && <Link to="/account" className="btn btn-quiet w-100 mt-2">Edit or delete</Link>}
           </aside>
 
           <div className="story-main">
@@ -97,6 +99,7 @@ function Story({ post, reactions: initialReactions, related }) {
             <Reactions
               postId={post.id}
               reactions={reactions}
+              isOwnPost={post.isMine}
               onChange={({ disputed: isNowDisputed, ...latest }) => {
                 setReactions(latest);
                 setDisputed(isNowDisputed);

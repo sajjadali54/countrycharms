@@ -56,9 +56,9 @@ before(async () => {
   await Promise.all([Post.init(), User.init(), Reaction.init(), Comment.init()]);
   const passwordHash = await hashPassword(PASSWORD);
   await User.create([
-    { email: "admin@example.com", passwordHash, role: "admin" },
-    { email: "user@example.com", passwordHash, role: "user" },
-    { email: "owner@example.com", passwordHash, role: "user" },
+    { email: "admin@example.com", passwordHash },
+    { email: "user@example.com", passwordHash },
+    { email: "owner@example.com", passwordHash },
   ]);
   server = createApp({ redis }).listen(0, "127.0.0.1");
   await new Promise((resolve) => server.once("listening", resolve));
@@ -102,38 +102,6 @@ function imageForm(bytes, filename = "photo.png") {
   return form;
 }
 
-test("a post becomes public only after approval", async () => {
-  const created = await request("/api/posts", { method: "POST", body: { ...validPost, status: "approved" } });
-  assert.equal(created.status, 201);
-  assert.equal(created.data.status, "pending", "a visitor cannot approve their own post");
-  assert.equal((await request("/api/posts")).data.count, 0);
-
-  const headers = await login("admin@example.com");
-  const queue = await request("/api/moderation/posts", { headers });
-  assert.equal(queue.data.counts.pending, 1);
-  assert.equal(queue.data.posts[0].email, "secret@example.com");
-
-  const url = `/api/moderation/posts/${created.data.id}/status`;
-  const approved = await request(url, { method: "PATCH", headers, body: { status: "approved" } });
-  assert.equal(approved.status, 200);
-
-  // The empty list was cached above, so this also proves the cache was cleared.
-  const list = await request("/api/posts");
-  assert.equal(list.data.count, 1);
-  for (const field of ["email", "status", "moderationHistory", "owner"]) assert.ok(!(field in list.data.posts[0]));
-
-  assert.equal((await request(url, { method: "PATCH", headers, body: { status: "rejected" } })).status, 400);
-  await request(url, { method: "PATCH", headers, body: { status: "rejected", note: "Spam" } });
-  assert.equal((await request("/api/posts")).data.count, 0);
-  assert.equal((await Post.findOne().lean()).moderationHistory.length, 2);
-});
-
-test("moderation needs a moderator", async () => {
-  assert.equal((await request("/api/moderation/posts")).status, 401);
-  const headers = await login("user@example.com");
-  assert.equal((await request("/api/moderation/posts", { headers })).status, 403);
-});
-
 test("login rejects bad input, and logout ends the session", async () => {
   const attempt = (body) => request("/api/auth/login", { method: "POST", body });
   assert.equal((await attempt({ email: "admin@example.com", password: "wrong" })).status, 401);
@@ -141,7 +109,7 @@ test("login rejects bad input, and logout ends the session", async () => {
   assert.equal((await attempt({ email: { $ne: null }, password: { $ne: null } })).status, 400);
 
   const headers = await login("admin@example.com");
-  assert.equal((await request("/api/auth/me", { headers })).data.user.role, "admin");
+  assert.equal((await request("/api/auth/me", { headers })).data.user.email, "admin@example.com");
   assert.equal((await request("/api/auth/logout", { method: "POST", headers })).status, 204);
   assert.equal((await request("/api/auth/me", { headers })).data.user, null);
 });
@@ -151,13 +119,8 @@ test("other websites are blocked", async () => {
   assert.equal((await request("/api/auth/logout", { method: "POST", headers })).status, 403);
 });
 
-test("posts from before moderation stay public", async () => {
-  await Post.collection.insertOne({ ...validPost, id: 1, createdAt: new Date() });
-  assert.equal((await request("/api/posts")).data.count, 1);
-});
-
 test("search is literal and filters combine", async () => {
-  await Post.create({ ...validPost, id: 1, status: "approved" });
+  await Post.create({ ...validPost, id: 1 });
   const count = async (query) => (await request(`/api/posts?${query}`)).data.count;
   assert.equal(await count("search=(really)"), 1);
   assert.equal(await count("search=.*"), 0);
@@ -186,30 +149,29 @@ test("invalid posts return an error per field", async () => {
   assert.deepEqual(Object.keys(data.errors).sort(), ["body", "category", "country", "title"]);
 });
 
-test("a story page shows only approved posts and never private fields", async () => {
+test("a story page never shows private fields", async () => {
+  const owner = await User.findOne({ email: "owner@example.com" });
   await Post.create([
-    { ...validPost, id: 1, status: "approved" },
-    { ...validPost, id: 2, status: "pending" },
-    { ...validPost, id: 3, status: "approved" },
-    { ...validPost, id: 4, status: "approved", country: "Pakistan" },
+    { ...validPost, id: 1, owner: owner._id },
+    { ...validPost, id: 3 },
+    { ...validPost, id: 4, country: "Pakistan" },
   ]);
   const { status, data } = await request("/api/posts/1");
   assert.equal(status, 200);
-  for (const field of ["email", "status", "moderationHistory", "owner"]) assert.ok(!(field in data.post));
+  for (const field of ["email", "owner"]) assert.ok(!(field in data.post));
+  assert.equal(data.post.isMine, false);
+  const headers = await login("owner@example.com");
+  assert.equal((await request("/api/posts/1", { headers })).data.post.isMine, true);
   assert.deepEqual(data.related.map((post) => post.id), [3]);
-  for (const id of ["2", "99", "abc"]) assert.equal((await request(`/api/posts/${id}`)).status, 404);
-  const headers = await login("user@example.com");
-  const hidden = await request("/api/posts/2/comments", { method: "POST", headers, body: { body: "Hello" } });
-  assert.equal(hidden.status, 404);
+  for (const id of ["99", "abc"]) assert.equal((await request(`/api/posts/${id}`)).status, 404);
 });
 
 const cookieFrom = (response) => ({ Cookie: response.headers.get("set-cookie").split(";")[0] });
 
-test("anyone can register, but only as a normal user", async () => {
+test("anyone can register", async () => {
   const register = (body) => request("/api/auth/register", { method: "POST", body });
-  const created = await register({ email: "New@Example.com", password: "longenough", role: "admin" });
+  const created = await register({ email: "New@Example.com", password: "longenough" });
   assert.equal(created.status, 201);
-  assert.equal(created.data.user.role, "user");
   assert.match(created.data.user.alias, /^Traveler-\d+$/);
   assert.equal((await request("/api/auth/me", { headers: cookieFrom(created) })).data.user.email, "new@example.com");
   assert.equal((await register({ email: "new@example.com", password: "longenough" })).status, 409);
@@ -219,7 +181,7 @@ test("anyone can register, but only as a normal user", async () => {
 
 test("each account has one reaction, and guests and authors have none", async () => {
   const owner = await User.findOne({ email: "owner@example.com" });
-  await Post.create({ ...validPost, id: 1, status: "approved", owner: owner._id });
+  await Post.create({ ...validPost, id: 1, owner: owner._id });
   const react = (value, headers) => request("/api/posts/1/reaction", { method: "PUT", body: { value }, headers });
   assert.equal((await react("like")).status, 401);
   assert.equal((await react("like", await login("owner@example.com"))).status, 403);
@@ -240,7 +202,7 @@ test("posts most readers disagree with are labelled, not hidden", async () => {
   assert.equal(isDisputed({ likes: 3, dislikes: 4 }), false);
   assert.equal(isDisputed({ likes: 2, dislikes: 3 }), true);
 
-  const post = await Post.create({ ...validPost, id: 1, status: "approved" });
+  const post = await Post.create({ ...validPost, id: 1 });
   await Reaction.create(
     Array.from({ length: 4 }, () => ({ post: post._id, user: new mongoose.Types.ObjectId(), value: "dislike" }))
   );
@@ -248,14 +210,11 @@ test("posts most readers disagree with are labelled, not hidden", async () => {
   const headers = await login("user@example.com");
   await request("/api/posts/1/reaction", { method: "PUT", headers, body: { value: "dislike" } });
   assert.equal((await request("/api/posts")).data.posts[0].disputed, true);
-
-  const queue = await request("/api/moderation/posts?status=disputed", { headers: await login("admin@example.com") });
-  assert.equal(queue.data.counts.disputed, 1);
 });
 
 test("comments need an account and support one level of replies", async () => {
   const owner = await User.findOne({ email: "owner@example.com" });
-  const post = await Post.create({ ...validPost, id: 1, status: "approved", owner: owner._id });
+  const post = await Post.create({ ...validPost, id: 1, owner: owner._id });
   const url = "/api/posts/1/comments";
   assert.equal((await request(url, { method: "POST", body: { body: "Hello" } })).status, 401);
 
@@ -277,60 +236,10 @@ test("comments need an account and support one level of replies", async () => {
   assert.equal(first.count, 13);
   assert.equal(first.comments[0].id, comment.id);
   assert.equal(first.comments[0].replies[0].body, "Thanks!");
-  assert.deepEqual(Object.keys(first.comments[0]).sort(), ["body", "createdAt", "id", "isAuthor", "name", "replies"]);
+  assert.deepEqual(Object.keys(first.comments[0]).sort(), ["body", "createdAt", "id", "isAuthor", "isDeleted", "isEdited", "isMine", "name", "replies"]);
   const second = (await request(`${url}?before=${first.comments.at(-1).id}`)).data;
   assert.equal(second.comments.length, 2);
   assert.equal(second.hasMore, false);
-
-  const reportUrl = `/api/comments/${comment.id}/report`;
-  assert.equal((await request(reportUrl, { method: "POST" })).status, 401);
-  await request(reportUrl, { method: "POST", headers });
-  await request(reportUrl, { method: "POST", headers });
-  const admin = await login("admin@example.com");
-  const queue = (await request("/api/moderation/comments", { headers: admin })).data;
-  assert.equal(queue.count, 1);
-  assert.equal(queue.comments[0].reports, 1, "the same person counts once");
-
-  const moderate = (status) =>
-    request(`/api/moderation/comments/${comment.id}/status`, { method: "PATCH", headers: admin, body: { status } });
-  await moderate("hidden");
-  assert.equal((await request(url)).data.count, 11, "its reply is hidden too");
-  await moderate("visible");
-  assert.equal((await request(url)).data.count, 13);
-});
-
-test("owners can track, edit and delete only their own posts", async () => {
-  const owner = await login("owner@example.com");
-  const created = await request("/api/posts", { method: "POST", headers: owner, body: imageForm(PNG) });
-  const url = `/api/account/posts/${created.data.id}`;
-  const stored = () => Post.findOne({ id: created.data.id }).lean();
-  assert.match((await stored()).name, /^Traveler-/);
-
-  const admin = await login("admin@example.com");
-  const review = (status, note) =>
-    request(`/api/moderation/posts/${created.data.id}/status`, { method: "PATCH", headers: admin, body: { status, note } });
-  await review("changes_requested", "Add more detail");
-  const [mine] = (await request("/api/account/posts", { headers: owner })).data.posts;
-  assert.equal(mine.note, "Add more detail");
-  assert.ok(!("moderationHistory" in mine));
-
-  await review("approved");
-  const user = await login("user@example.com");
-  const edited = { ...validPost, title: "A better title" };
-  assert.equal((await request(url, { method: "PUT", headers: user, body: edited })).status, 404);
-  assert.equal((await request(url, { method: "DELETE", headers: user })).status, 404);
-  assert.equal((await request(url, { method: "DELETE" })).status, 401);
-
-  const update = await request(url, { method: "PUT", headers: owner, body: edited });
-  assert.equal(update.data.post.status, "pending", "edits are reviewed again");
-  assert.equal((await request(`/api/posts/${created.data.id}`)).status, 404);
-  assert.equal(fs.readdirSync(uploadDir).length > 0, true, "the photo is kept");
-
-  const { image } = await stored();
-  await request(url, { method: "PUT", headers: owner, body: { ...edited, removeImage: "true" } });
-  assert.equal(fs.existsSync(path.join(uploadDir, path.basename(image))), false);
-  assert.equal((await request(url, { method: "DELETE", headers: owner })).status, 204);
-  assert.equal(await stored(), null);
 });
 
 test("sample stories are valid and never overwrite existing data", async () => {
@@ -338,15 +247,15 @@ test("sample stories are valid and never overwrite existing data", async () => {
   for (const post of await Post.find()) await post.validate();
   for (const comment of await Comment.find()) await comment.validate();
   const { data } = await request("/api/posts?limit=100");
-  assert.equal(data.count, 20);
+  assert.equal(data.count, 22);
   assert.equal(data.posts.filter((post) => post.disputed).length, 1);
   await insertDemoDataIfEmpty();
   assert.equal(await Post.countDocuments(), count);
   const response = await request("/api/auth/login", {
     method: "POST",
-    body: { email: "moderator@demo.local", password: "countrycharm-demo" },
+    body: { email: "guide@demo.local", password: "countrycharm-demo" },
   });
-  assert.equal(response.data.user.role, "moderator");
+  assert.equal(response.data.user.alias, "Traveler-1002");
 });
 
 test("accounts from before aliases existed get a lasting one at login", async () => {
@@ -356,4 +265,83 @@ test("accounts from before aliases existed get a lasting one at login", async ()
   assert.match(first.alias, /^Traveler-/);
   await login("admin@example.com");
   assert.equal((await User.findOne({ email: "admin@example.com" }).lean()).alias, first.alias);
+});
+
+test("anyone can post, and it is public at once", async () => {
+  assert.equal((await request("/api/posts")).data.count, 0); // This empty list is now cached
+  const created = await request("/api/posts", { method: "POST", body: validPost });
+  assert.equal(created.status, 201);
+  const { data } = await request("/api/posts");
+  assert.equal(data.count, 1, "the cache was cleared");
+  assert.equal(data.posts[0].name, "Anonymous");
+  assert.ok(!("email" in data.posts[0]));
+  assert.ok(!("email" in (await Post.findOne().lean())), "emails are not collected");
+});
+
+test("only the owner can edit or delete a post", async () => {
+  const owner = await login("owner@example.com");
+  const created = await request("/api/posts", { method: "POST", headers: owner, body: imageForm(PNG) });
+  const url = `/api/account/posts/${created.data.id}`;
+  const stored = () => Post.findOne({ id: created.data.id }).lean();
+  assert.match((await stored()).name, /^Traveler-/);
+  assert.equal((await request("/api/account/posts", { headers: owner })).data.posts.length, 1);
+
+  const other = await login("admin@example.com");
+  const edited = { ...validPost, title: "A better title" };
+  assert.equal((await request(url, { method: "PUT", headers: other, body: edited })).status, 404);
+  assert.equal((await request(url, { method: "DELETE", headers: other })).status, 404);
+  assert.equal((await request(url, { method: "DELETE" })).status, 401);
+
+  await request(url, { method: "PUT", headers: owner, body: edited });
+  const { post } = (await request(`/api/posts/${created.data.id}`)).data;
+  assert.equal(post.title, "A better title");
+  assert.ok(post.editedAt, "readers can see it was edited");
+  const imagePath = path.join(uploadDir, path.basename(post.image));
+  assert.ok(fs.existsSync(imagePath), "the photo is kept");
+  await request(url, { method: "PUT", headers: owner, body: { ...edited, removeImage: "true" } });
+  assert.equal(fs.existsSync(imagePath), false);
+
+  await request(`/api/posts/${created.data.id}/comments`, { method: "POST", headers: other, body: { body: "Nice" } });
+  assert.equal((await request(url, { method: "DELETE", headers: owner })).status, 204);
+  assert.equal(await stored(), null);
+  assert.equal(await Comment.countDocuments(), 0);
+});
+
+test("a guest post belongs to nobody", async () => {
+  const { data } = await request("/api/posts", { method: "POST", body: validPost });
+  const headers = await login("user@example.com");
+  assert.equal((await request(`/api/account/posts/${data.id}`, { method: "DELETE", headers })).status, 404);
+  assert.equal((await request(`/api/posts/${data.id}`, { headers })).data.post.isMine, false);
+});
+
+test("only the writer can edit or delete a comment, and replies survive", async () => {
+  await Post.create({ ...validPost, id: 1 });
+  const url = "/api/posts/1/comments";
+  const writer = await login("user@example.com");
+  const other = await login("owner@example.com");
+  const { data: comment } = await request(url, { method: "POST", headers: writer, body: { body: "First" } });
+  const { data: reply } = await request(url, { method: "POST", headers: other, body: { body: "Reply", parentId: comment.id } });
+  const commentUrl = `/api/comments/${comment.id}`;
+
+  assert.equal((await request(commentUrl, { method: "PUT", headers: other, body: { body: "Hacked" } })).status, 404);
+  assert.equal((await request(commentUrl, { method: "DELETE", headers: other })).status, 404);
+  assert.equal((await request(commentUrl, { method: "DELETE" })).status, 401);
+  assert.equal((await request(commentUrl, { method: "PUT", headers: writer, body: { body: "" } })).status, 400);
+  await request(commentUrl, { method: "PUT", headers: writer, body: { body: "Second thoughts" } });
+  let [shown] = (await request(url, { headers: writer })).data.comments;
+  assert.equal(shown.body, "Second thoughts");
+  assert.equal(shown.isEdited, true);
+  assert.equal(shown.isMine, true);
+  assert.equal(shown.replies[0].isMine, false);
+
+  await request(commentUrl, { method: "DELETE", headers: writer });
+  const after = (await request(url, { headers: writer })).data;
+  [shown] = after.comments;
+  assert.equal(after.count, 1);
+  assert.deepEqual([shown.isDeleted, shown.body, shown.name, shown.isMine], [true, "", "", false]);
+  assert.equal(shown.replies[0].body, "Reply");
+  assert.ok(!JSON.stringify(await Comment.find().lean()).includes("Second thoughts"), "the text is really gone");
+
+  await request(`/api/comments/${reply.id}`, { method: "DELETE", headers: other });
+  assert.equal(await Comment.countDocuments(), 0, "the empty placeholder goes too");
 });

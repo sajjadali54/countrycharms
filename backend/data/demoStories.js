@@ -121,22 +121,16 @@ module.exports = [
     body: "Our teacher has made pasta every Sunday for sixty years and has strong opinions about every step.\nFlour, eggs, patience. My first sheet was sent back. My second was “acceptable”, which I understand is high praise. Then we ate everything with a slow-cooked ragù.\nSmall groups are best, so book ahead and arrive hungry.",
     comments: [],
   },
-  // Waiting for a moderator
   {
     title: "Hidden waterfall an hour from Islamabad",
-    category: "Place", country: "Pakistan", city: "Islamabad", status: "pending", tags: ["waterfall"],
+    category: "Place", country: "Pakistan", city: "Islamabad", tags: ["waterfall"],
+    votes: [3, 0],
     body: "The last part is a steep path through the trees, so wear proper shoes. The pool at the bottom is cold, clear and deep enough to swim in.\nWe went on a weekday and had it to ourselves for most of the morning.",
   },
   {
-    title: "CHEAP HOTELS best price click my website now",
-    category: "Hotel", country: "India", city: "Delhi", status: "pending", tags: [],
-    body: "Best hotel best price, visit my website for a special discount today only. Many happy customers, do not miss this amazing offer!!!",
-  },
-  // Belongs to the demo traveller, to show what a moderator's note looks like
-  {
-    title: "Weekend in Hyderabad",
-    category: "Food", country: "Pakistan", city: "Hyderabad", status: "changes_requested", mine: true, tags: [],
-    note: "Lovely start! Please add where you ate and what you would order again.",
-    body: "We spent the weekend eating our way around the city and everything was very good. I would recommend it to anyone who likes food.",
+    title: "A weekend of eating in Hyderabad, Sindh",
+    category: "Food", country: "Pakistan", city: "Hyderabad", mine: true, votes: [4, 1], tags: ["bakery", "weekend"],
+    body: "We planned one meal and stayed for six. Start with the bakeries: the cakes are sold by weight, and everybody has a favourite shop they will defend.\nIn the evening, look for fried river fish served with a sharp green chutney. Sit wherever the families are sitting.\nThe city cools down after sunset, when a breeze comes in off the river. That is the time to walk.",
+    comments: [["Traveler-1002", "Which bakery would you go back to first?"]],
   },
 ];

@@ -10,8 +10,8 @@ const stories = require("./demoStories");
 // Published in the README on purpose, so only ever use these on your own computer.
 const DEMO_PASSWORD = "countrycharm-demo";
 const DEMO_USERS = [
-  { email: "traveler@demo.local", alias: "Traveler-1001", role: "user" },
-  { email: "moderator@demo.local", alias: "Traveler-1002", role: "moderator" },
+  { email: "traveler@demo.local", alias: "Traveler-1001" },
+  { email: "guide@demo.local", alias: "Traveler-1002" },
 ];
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -26,7 +26,7 @@ async function createDemoUsers() {
 
 async function insertDemoData() {
   if (process.env.NODE_ENV === "production") throw new Error("Demo data is not for production");
-  const [traveler, moderator] = await createDemoUsers();
+  const [traveler, guide] = await createDemoUsers();
   // Stand-ins for the people who voted. Votes only need an ID, not a full account.
   const voters = Array.from({ length: 20 }, () => new mongoose.Types.ObjectId());
   const posts = [];
@@ -34,9 +34,9 @@ async function insertDemoData() {
   const votes = [];
 
   stories.forEach((story, index) => {
-    const { votes: [likes, dislikes] = [0, 0], comments: thread = [], mine, note, status = "approved", ...fields } = story;
+    const { votes: [likes, dislikes] = [0, 0], comments: thread = [], mine, ...fields } = story;
     const _id = new mongoose.Types.ObjectId();
-    // The first story is the demo traveller's too, so "My posts" shows a published one.
+    // The first story is the demo traveller's too, so "My posts" has something in it.
     const owner = mine || index === 0 ? traveler : null;
     const author = { _id: owner?._id || new mongoose.Types.ObjectId(), alias: owner?.alias || `Traveler-${3400 + index * 37}` };
     const createdAt = new Date(Date.now() - (index + 1) * 2 * DAY);
@@ -47,9 +47,7 @@ async function insertDemoData() {
       id: index + 1,
       name: author.alias,
       owner: author._id,
-      status,
       disputed: isDisputed({ likes, dislikes }),
-      moderationHistory: note ? [{ status, note, reviewedBy: moderator._id }] : [],
       createdAt,
       updatedAt: createdAt,
     });
@@ -63,7 +61,7 @@ async function insertDemoData() {
         _id: new mongoose.Types.ObjectId(),
         post: _id,
         parent,
-        user: isAuthor ? author._id : new mongoose.Types.ObjectId(),
+        user: isAuthor ? author._id : name === guide.alias ? guide._id : new mongoose.Types.ObjectId(),
         name: isAuthor ? author.alias : name,
         body,
         createdAt: new Date(createdAt.getTime() + position * 3 * 60 * 60 * 1000),

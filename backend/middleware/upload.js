@@ -23,7 +23,7 @@ const upload = multer({
   storage: multer.diskStorage({
     destination: uploadDir,
     filename(_req, file, callback) {
-      // A random name stops visitors from guessing images that are awaiting review.
+      // A random name cannot be guessed or used to overwrite another image.
       callback(null, `${crypto.randomUUID()}${imageExtensions[file.mimetype]}`);
     },
   }),

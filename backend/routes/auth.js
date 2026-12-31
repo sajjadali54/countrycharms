@@ -2,12 +2,13 @@ const express = require("express");
 const { rateLimit } = require("express-rate-limit");
 const User = require("../models/User");
 const { hashPassword, verifyPassword } = require("../utils/password");
-const { EMAIL_PATTERN } = require("../utils/validatePost");
 const { SESSION_COOKIE, cookieOptions } = require("../middleware/session");
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const router = express.Router();
 
-// Only failed attempts count, so normal use never locks a moderator out.
+// Only failed attempts count, so normal use never locks anyone out.
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 10,
@@ -28,7 +29,7 @@ const registerLimiter = rateLimit({
 // Checked when the email is unknown, so both cases take equally long to answer.
 const dummyHash = hashPassword("no-such-user");
 
-const publicUser = (user) => ({ email: user.email, alias: user.alias, role: user.role });
+const publicUser = (user) => ({ email: user.email, alias: user.alias });
 
 // A fresh session ID at login prevents session fixation.
 async function startSession(req, user) {

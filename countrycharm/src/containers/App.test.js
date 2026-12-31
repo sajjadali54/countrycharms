@@ -65,3 +65,22 @@ test('filters survive a round trip through the address bar', () => {
   expect(readParams(params)).toEqual({ filters, page: 3 });
   expect(writeParams(readParams(new URLSearchParams()).filters, 1).toString()).toBe('');
 });
+
+test('a guest is warned about ownership, and a new post shows up at once', async () => {
+  let posts = [post];
+  global.fetch = jest.fn(async (url, { method, body }) => {
+    if (method === 'POST') {
+      posts = [{ ...post, id: 2, title: body.get('title') }, post];
+      return reply({ id: 2, title: body.get('title') });
+    }
+    return reply({ posts, count: posts.length });
+  });
+  render(<App />);
+  await screen.findByText('A quiet valley');
+  fireEvent.click(screen.getByText('Write your story'));
+  await screen.findByText(/Nobody can edit or delete a guest post later/);
+  fireEvent.change(screen.getByLabelText('Post Title'), { target: { name: 'title', value: 'Brand new story' } });
+  fireEvent.change(screen.getByLabelText('Description'), { target: { name: 'desc', value: 'x'.repeat(60) } });
+  fireEvent.click(screen.getByText('Publish'));
+  await screen.findByRole('link', { name: 'Brand new story' });
+});

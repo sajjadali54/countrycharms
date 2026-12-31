@@ -1,11 +1,7 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
-import { isModerator, useAuth } from './AuthContext';
 import ShareButton from './ShareButton';
 
 function Footer({ onSharePost }) {
-  const { user } = useAuth();
-
   return (
     <footer className="app-footer">
       <div className="container">
@@ -17,7 +13,7 @@ function Footer({ onSharePost }) {
       </div>
       <div className="container footer-legal">
         <span>© {new Date().getFullYear()} Country Charm</span>
-        {isModerator(user) && <Link to="/moderation">Moderation</Link>}
+        <span>Written and rated by travelers. Everyone looks after their own posts.</span>
       </div>
     </footer>
   );

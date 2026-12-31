@@ -2,7 +2,7 @@ import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Dropdown } from 'react-bootstrap';
 import { PersonCircle, PlusLg } from 'react-bootstrap-icons';
-import { isModerator, useAuth } from '../AuthContext';
+import { useAuth } from '../AuthContext';
 import LoginLink from '../LoginLink';
 import ShareButton from '../ShareButton';
 import './Header.css';
@@ -25,7 +25,6 @@ function UserMenu({ user, logOut }) {
           Others see you as <strong>{user.alias}</strong>
         </Dropdown.Header>
         <Dropdown.Item as={Link} to="/account">My posts</Dropdown.Item>
-        {isModerator(user) && <Dropdown.Item as={Link} to="/moderation">Moderation</Dropdown.Item>}
         <Dropdown.Divider />
         <Dropdown.Item as="button" type="button" onClick={handleLogout}>Log out</Dropdown.Item>
       </Dropdown.Menu>

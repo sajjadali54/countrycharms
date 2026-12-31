@@ -2,9 +2,9 @@ const express = require("express");
 const { rateLimit } = require("express-rate-limit");
 const Post = require("../models/Post");
 const { upload, checkImageContent, removeUploadedFile } = require("../middleware/upload");
-const { readCache, writeCache } = require("../utils/cache");
+const { readCache, writeCache, invalidatePostCache } = require("../utils/cache");
 const getPagination = require("../utils/pagination");
-const { findPublicPost, getReactions, toPublicPost } = require("../utils/publicPosts");
+const { findPublicPost, getReactions, isOwner, toPublicPost } = require("../utils/publicPosts");
 const validatePost = require("../utils/validatePost");
 
 const router = express.Router();
@@ -33,7 +33,7 @@ function getFilters(query) {
 }
 
 function buildQuery({ search, ...exactFilters }) {
-  const query = { ...exactFilters, status: Post.statusFilter("approved") };
+  const query = { ...exactFilters };
   if (search) {
     const pattern = { $regex: escapeRegex(search), $options: "i" };
     query.$or = [{ title: pattern }, { body: pattern }, { tags: pattern }];
@@ -71,17 +71,22 @@ router.get("/:id", async (req, res) => {
   const post = await findPublicPost(req.params.id);
   const [reactions, related] = await Promise.all([
     getReactions(post._id, req.user?._id),
-    Post.find({ country: post.country, id: { $ne: post.id }, status: Post.statusFilter("approved") })
+    Post.find({ country: post.country, id: { $ne: post.id } })
       .select(Post.PUBLIC_FIELDS)
       .sort({ createdAt: -1, _id: -1 })
       .limit(3)
       .lean(),
   ]);
-  res.set("Cache-Control", "no-store"); // The response includes this reader's own reaction
-  res.json({ post: toPublicPost(post), reactions, related });
+  res.set("Cache-Control", "no-store"); // The response depends on who is reading
+  res.json({
+    post: { ...toPublicPost(post), isMine: isOwner(req.user, post) },
+    reactions,
+    related,
+  });
 });
 
-// New posts start as pending, so the public list and its cache do not change here.
+// Anyone can post, and it is public at once.
+// Nobody owns a guest's post, so it cannot be changed later.
 router.post("/", createLimiter, upload.single("image"), checkImageContent, async (req, res) => {
   try {
     const { values, errors } = validatePost(req.body);
@@ -98,7 +103,8 @@ router.post("/", createLimiter, upload.single("image"), checkImageContent, async
       id: (latest?.id || 0) + 1,
       image: req.file ? `/uploads/${req.file.filename}` : "",
     });
-    res.status(201).json({ id: post.id, title: post.title, status: post.status });
+    await invalidatePostCache(req.app.locals.redis);
+    res.status(201).json({ id: post.id, title: post.title });
   } catch (error) {
     await removeUploadedFile(req);
     throw error;

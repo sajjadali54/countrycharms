@@ -3,7 +3,7 @@ import { AuthContext } from '../components/AuthContext';
 import StoryPage from './StoryPage';
 
 const post = { id: 1, title: 'A quiet valley', body: 'First.\nSecond.', category: 'Place', country: 'India', city: 'Agra', name: 'Sam', image: '', disputed: false, createdAt: '2025-01-01' };
-const comment = (id, body) => ({ id, name: 'Asha', body, createdAt: '2025-01-02', isAuthor: false, replies: [] });
+const comment = (id, body) => ({ id, name: 'Asha', body, createdAt: '2025-01-02', isAuthor: false, isMine: false, isEdited: false, isDeleted: false, replies: [] });
 const reply = (data, status = 200) => ({ ok: status < 400, status, json: async () => data });
 
 const renderAs = (user) =>
@@ -18,10 +18,11 @@ beforeEach(() => {
         ? reply({ likes: 2, dislikes: 3, mine: value, disputed: true })
         : reply({ likes: value ? 3 : 2, dislikes: 2, mine: value, disputed: false });
     }
-    if (url.endsWith('/report')) return reply(null, 204);
+    if (method === 'DELETE') return reply(null, 204);
+    if (method === 'PUT') return reply({ body: JSON.parse(body).body, isEdited: true });
     if (method === 'POST') {
       const sent = JSON.parse(body);
-      return reply({ ...comment(`new-${sent.body}`, sent.body), isAuthor: Boolean(sent.parentId) }, 201);
+      return reply({ ...comment(`new-${sent.body}`, sent.body), isAuthor: Boolean(sent.parentId), isMine: true }, 201);
     }
     if (url.includes('before=c1')) return reply({ comments: [comment('c0', 'Oldest')], hasMore: false, count: 3 });
     if (url.includes('/comments')) return reply({ comments: [comment('c1', 'Loved it')], hasMore: true, count: 2 });
@@ -54,7 +55,7 @@ test('members can react, and see when a story becomes disputed', async () => {
   await screen.findByText('Disputed by readers.');
 });
 
-test('members can comment, reply, load more and report', async () => {
+test('members can comment, reply and load more', async () => {
   renderAs({ alias: 'Traveler-1' });
   await screen.findByText('Loved it');
   fireEvent.change(screen.getByLabelText('Add a comment'), { target: { value: 'So true' } });
@@ -70,8 +71,48 @@ test('members can comment, reply, load more and report', async () => {
 
   fireEvent.click(screen.getByText('Show older comments'));
   await screen.findByText('Oldest');
-  fireEvent.click(screen.getAllByText('Report')[0]);
-  await screen.findByText('Reported. Thank you.');
+});
+
+test('members can edit and delete only their own comments', async () => {
+  renderAs({ alias: 'Traveler-1' });
+  await screen.findByText('Loved it');
+  expect(screen.queryByText('Edit')).toBeNull();
+  fireEvent.change(screen.getByLabelText('Add a comment'), { target: { value: 'So true' } });
+  fireEvent.click(screen.getByText('Post comment'));
+
+  fireEvent.click(await screen.findByText('Edit'));
+  fireEvent.change(screen.getByLabelText('Edit your comment'), { target: { value: 'Mostly true' } });
+  fireEvent.click(screen.getByText('Save'));
+  await screen.findByText('· edited');
+  screen.getByText('Mostly true');
+
+  fireEvent.click(screen.getAllByText('Reply')[0]);
+  fireEvent.change(screen.getByLabelText('Reply to Asha', { selector: 'textarea' }), { target: { value: 'A reply' } });
+  fireEvent.click(screen.getByText('Post reply'));
+  await screen.findByText('Comments (4)');
+
+  fireEvent.click(screen.getAllByText('Delete')[0]);
+  fireEvent.click(screen.getByText('Yes, delete'));
+  await screen.findByText('This comment was deleted by its writer.');
+  screen.getByText('A reply');
+  fireEvent.click(screen.getByText('Delete'));
+  fireEvent.click(screen.getByText('Yes, delete'));
+  await screen.findByText('Comments (2)');
+  expect(screen.queryByText('This comment was deleted by its writer.')).toBeNull();
+});
+
+test('authors cannot rate their own story', async () => {
+  const normalFetch = global.fetch;
+  global.fetch = jest.fn(async (url, options) =>
+    url.endsWith('/posts/1')
+      ? reply({ post: { ...post, isMine: true, editedAt: '2025-02-01' }, reactions: { likes: 0, dislikes: 0, mine: null }, related: [] })
+      : normalFetch(url, options)
+  );
+  renderAs({ alias: 'Traveler-1' });
+  await screen.findByText('Only other readers can rate your story.');
+  expect(screen.getByRole('button', { name: /^Accurate/ }).disabled).toBe(true);
+  expect(screen.getByRole('link', { name: 'Edit or delete' }).getAttribute('href')).toBe('/account');
+  screen.getByText(/^Edited/);
 });
 
 test('explains when a story does not exist', async () => {

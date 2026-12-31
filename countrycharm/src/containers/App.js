@@ -127,11 +127,12 @@ class App extends Component {
   handleAdd = async (postData) => {
     await addPost(postData);
     this.setState({ showAddPost: false });
+    // Show the newest posts first, where the new one now is
+    if (this.props.params.toString()) this.showPosts(NO_FILTERS, 1);
+    else this.loadPosts(NO_FILTERS, 1);
     toast.success(this.props.user
-      ? 'Thank you! Follow its review under "My posts".'
-      : 'Thank you! Your post will appear once a moderator approves it.', {
-      autoClose: 6000,
-    });
+      ? 'Your story is live! Change it any time under "My posts".'
+      : 'Your story is live! Thank you for sharing.');
   };
 
   handlePageChange = (page) => {

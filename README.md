@@ -1,10 +1,10 @@
 # Country Charm
 
-A community travel site where people share honest reviews of places, hotels and food, and readers say whether those reviews are accurate.
+A community travel site where people share honest reviews of places, hotels and food, and readers say whether those reviews are accurate. There are no moderators: everyone looks after their own posts and comments.
 
 Built with React, Express, MongoDB and Redis. The whole project runs on your computer with one command.
 
-<!-- Add screenshots here: home page, story page, moderation -->
+<!-- Add screenshots here: home page, story page, My posts -->
 
 ## Run it
 
@@ -19,7 +19,7 @@ The first start takes a few minutes. Then open **http://localhost:3000**. Sample
 | Demo account | Email | Password |
 |---|---|---|
 | Member | `traveler@demo.local` | `countrycharm-demo` |
-| Moderator | `moderator@demo.local` | `countrycharm-demo` |
+| Second member | `guide@demo.local` | `countrycharm-demo` |
 
 These accounts exist only in your own local copy.
 
@@ -33,16 +33,17 @@ These accounts exist only in your own local copy.
 
 1. Search for "tea", filter by country, then share the page address: the filters are part of it.
 2. Open the "Lake view" hotel in Agra, which readers have marked as disputed.
-3. Log in as the member. React, reply to a comment, and find a moderator's note under **My posts**.
-4. Share a post, then log in as the moderator to approve it.
+3. Log in as the member. React to a story, reply to a comment, then edit or delete your own.
+4. Share a post. It is public at once, and you can change it under **My posts**.
+5. Log in as the second member to see that you cannot change other people's content.
 
 ## Features
 
 - **Stories:** search, filters, photo uploads and a shareable page for each story
-- **Reactions:** members vote on whether a review is accurate; doubtful reviews are labelled, not removed
-- **Comments:** one level of replies, author badges and reporting
+- **Reactions:** members vote on whether a review is accurate; doubtful reviews are labelled "Disputed by readers", never removed
+- **Comments:** one level of replies and author badges; edit or delete your own at any time
 - **Accounts:** public nicknames, private emails, and edit or delete for your own posts
-- **Moderation:** every new or edited post is reviewed, and every decision is recorded
+- **Honest edits:** changed posts and comments are marked as edited
 
 ## How it works
 
@@ -58,7 +59,8 @@ Some decisions worth a look:
 - Passwords are hashed with scrypt, and sessions use cookies that page scripts cannot read.
 - Public responses contain only listed fields, so private data stays private by default.
 - Uploads are checked by their content, not just their name, and are saved under random names.
-- Editing an approved post sends it back to review, so approved content cannot be swapped.
+- Only the writer can change a post or comment, and the API checks this on every request.
+- Deleting a comment that has replies erases its text but keeps other people's replies.
 
 ## Develop without Docker
 
@@ -77,6 +79,6 @@ npm install
 npm start
 ```
 
-Copy `backend/.env.example` to `backend/.env` to change settings. `npm run create-admin` in `backend` creates your own admin account.
+Copy `backend/.env.example` to `backend/.env` to change settings.
 
 Run `npm test` in either folder. The backend tests need MongoDB and use their own database.

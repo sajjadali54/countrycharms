@@ -10,7 +10,7 @@ const reply = (data, status = 200) => ({ ok: status < 400, status, json: async (
 
 test('a visitor can create an account and is sent back', async () => {
   global.fetch = jest.fn(async (url) => {
-    if (url.endsWith('/auth/register')) return reply({ user: { alias: 'Traveler-5', role: 'user' } }, 201);
+    if (url.endsWith('/auth/register')) return reply({ user: { alias: 'Traveler-5' } }, 201);
     if (url.endsWith('/auth/login')) return reply({ error: 'Incorrect email or password' }, 401);
     return reply({ user: null });
   });
@@ -24,13 +24,13 @@ test('a visitor can create an account and is sent back', async () => {
   await screen.findByText('Redirected to /');
 });
 
-test('an owner sees the note, edits the post and deletes it', async () => {
-  let posts = [{ id: 3, title: 'My weekend', body: 'x'.repeat(60), category: 'Food', country: 'Pakistan', city: 'Hyderabad', name: 'Sam', image: '/uploads/a.png', status: 'changes_requested', note: 'Add more detail', createdAt: '2025-01-01' }];
+test('an owner edits a post and deletes it', async () => {
+  let posts = [{ id: 3, title: 'My weekend', body: 'x'.repeat(60), category: 'Food', country: 'Pakistan', city: 'Hyderabad', name: 'Sam', image: '/uploads/a.png', createdAt: '2025-01-01' }];
   let sent;
   global.fetch = jest.fn(async (url, { method, body }) => {
     if (method === 'PUT') {
       sent = body;
-      posts = [{ ...posts[0], status: 'pending' }];
+      posts = [{ ...posts[0], title: body.get('title') }];
       return reply({ post: posts[0] });
     }
     if (method === 'DELETE') {
@@ -39,16 +39,14 @@ test('an owner sees the note, edits the post and deletes it', async () => {
     }
     return reply({ posts });
   });
-  render(<AuthContext.Provider value={{ user: { alias: 'Traveler-5', role: 'user' } }}><AccountPage /></AuthContext.Provider>);
+  render(<AuthContext.Provider value={{ user: { alias: 'Traveler-5' } }}><AccountPage /></AuthContext.Provider>);
 
-  await screen.findByText('Add more detail');
-  fireEvent.click(screen.getByText('Edit'));
+  fireEvent.click(await screen.findByText('Edit'));
   expect((await screen.findByLabelText('Post Title')).value).toBe('My weekend');
-  expect(screen.queryByLabelText('Email Address')).toBeNull();
   fireEvent.change(screen.getByLabelText('Post Title'), { target: { name: 'title', value: 'My long weekend' } });
   fireEvent.click(screen.getByText('Remove photo'));
   fireEvent.click(screen.getByText('Save Changes'));
-  await screen.findByText(/hidden until a moderator approves/);
+  await screen.findByText('Your changes are live.');
   expect(sent.get('title')).toBe('My long weekend');
   expect(sent.get('removeImage')).toBe('true');
   expect(sessionStorage.getItem('addPostDraft')).toBeNull();

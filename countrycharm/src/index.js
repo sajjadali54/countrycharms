@@ -12,7 +12,6 @@ import { AuthProvider } from "./components/AuthContext";
 import reportWebVitals from "./reportWebVitals";
 
 // Each of these pages is downloaded only when someone opens it
-const Moderation = lazy(() => import("./containers/Moderation"));
 const StoryPage = lazy(() => import("./containers/StoryPage"));
 const LoginPage = lazy(() => import("./containers/LoginPage"));
 const AccountPage = lazy(() => import("./containers/AccountPage"));
@@ -28,7 +27,6 @@ root.render(
             <Route path="/posts/:id" element={<StoryPage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/account" element={<AccountPage />} />
-            <Route path="/moderation" element={<Moderation />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Suspense>

@@ -6,8 +6,6 @@ export const AuthContext = createContext({ user: null, isChecking: false, setUse
 
 export const useAuth = () => useContext(AuthContext);
 
-export const isModerator = (user) => ['moderator', 'admin'].includes(user?.role);
-
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [isChecking, setIsChecking] = useState(true);

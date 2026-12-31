@@ -9,7 +9,6 @@ const { uploadDir } = require("./middleware/upload");
 const accountRouter = require("./routes/account");
 const authRouter = require("./routes/auth");
 const discussionRouter = require("./routes/discussion");
-const moderationRouter = require("./routes/moderation");
 const postsRouter = require("./routes/posts");
 
 // Builds the Express app. Call this after mongoose has connected.
@@ -59,7 +58,6 @@ function createApp({ redis } = {}) {
   app.use("/api/posts", postsRouter);
   app.use("/api/auth", noStore, authRouter);
   app.use("/api/account", noStore, accountRouter);
-  app.use("/api/moderation", noStore, moderationRouter);
   app.use("/api", discussionRouter);
 
   app.use((_req, res) => res.status(404).json({ error: "Not found" }));

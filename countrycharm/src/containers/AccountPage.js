@@ -1,34 +1,24 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Alert, Badge, Button, Modal, Spinner } from 'react-bootstrap';
+import { Alert, Button, Modal, Spinner } from 'react-bootstrap';
 import { useAuth } from '../components/AuthContext';
 import Footer from '../components/Footer';
 import RequireLogin from '../components/RequireLogin';
 import Header from '../components/header/Header';
 import PostImage from '../components/post/PostImage';
 import { deletePost, fetchMyPosts, updatePost } from '../data/account';
-import { formatDate, formatLocation, STATUS_LABELS } from '../data/utils';
+import { formatDate, formatLocation } from '../data/utils';
 import AddPost from './AddPost';
 import './App.css';
 import './account.css';
-
-const STATUS_COLORS = { pending: 'warning', approved: 'success', changes_requested: 'info', rejected: 'danger' };
 
 function MyPost({ post, onEdit, onDelete }) {
   return (
     <li className="panel my-post">
       <PostImage post={post} className="my-post-image" />
       <div className="my-post-content">
-        <Badge bg={STATUS_COLORS[post.status]} text={['pending', 'changes_requested'].includes(post.status) ? 'dark' : undefined}>
-          {STATUS_LABELS[post.status]}
-        </Badge>
-        <h2 className="h5 mt-2 mb-1">
-          {post.status === 'approved' ? <Link to={`/posts/${post.id}`}>{post.title}</Link> : post.title}
-        </h2>
+        <h2 className="h5 mb-1"><Link to={`/posts/${post.id}`}>{post.title}</Link></h2>
         <p className="text-muted small mb-2">{formatLocation(post)} · {formatDate(post.createdAt)}</p>
-        {post.note && ['rejected', 'changes_requested'].includes(post.status) && (
-          <p className="moderator-note"><strong>Moderator's note:</strong> {post.note}</p>
-        )}
         <div className="d-flex gap-2">
           <Button variant="quiet" size="sm" onClick={() => onEdit(post)} aria-label={`Edit ${post.title}`}>Edit</Button>
           <Button variant="outline-danger" size="sm" onClick={() => onDelete(post)} aria-label={`Delete ${post.title}`}>Delete</Button>
@@ -96,7 +86,7 @@ function MyPosts() {
   const handleSave = async (formData) => {
     await updatePost(editing.id, formData);
     setEditing(null);
-    setMessage('Saved. Your post is hidden until a moderator approves the changes.');
+    setMessage('Your changes are live.');
     await load();
   };
 
@@ -109,7 +99,7 @@ function MyPosts() {
   return (
     <>
       <h1 className="h2">My posts</h1>
-      <p className="text-muted mb-4">Others see you as {user.alias}. Only you and the moderators can see this page's details.</p>
+      <p className="text-muted mb-4">Others see you as {user.alias}. Only you can edit or delete these.</p>
       <div aria-live="polite">{message && <Alert variant="success">{message}</Alert>}</div>
       {error && (
         <Alert variant="danger">
