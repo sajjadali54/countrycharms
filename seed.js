@@ -21,6 +21,7 @@ async function seed() {
     image: "",
     tags: post.tags || [],
     views: post.views || 0,
+    status: "approved",
   }));
 
   await Post.deleteMany({});
