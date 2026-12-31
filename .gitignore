@@ -1,0 +1,30 @@
+# Dependencies
+node_modules/
+
+# Secrets (the example file is safe to share)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Build and test output
+build/
+coverage/
+
+# Uploaded images (keep the empty folder)
+backend/uploads/*
+!backend/uploads/.gitkeep
+
+# Logs
+*.log
+
+# Operating system and editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.orig
+
+# Personal Claude Code settings
+.claude/settings.local.json
