@@ -69,9 +69,8 @@ router.put("/posts/:id", uploadImages, checkImageContent, async (req, res) => {
       return res.status(400).json({ error: `You can add up to ${MAX_IMAGES} photos` });
     }
 
-    const { tags, name, ...changes } = values; // The form has no tags, so keep the stored ones
-    post.set({ ...changes, images, image: images[0] || "", editedAt: new Date() });
-    post.name = req.body.name?.trim() ? name : req.user.alias;
+    const { tags, ...changes } = values; // The form has no tags, so keep the stored ones
+    post.set({ ...changes, name: req.user.alias, images, image: images[0] || "", editedAt: new Date() });
     await post.save();
 
     await Promise.all(oldImages.filter((image) => !images.includes(image)).map(removeStoredImage));

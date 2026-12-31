@@ -1,4 +1,4 @@
-import { formatAge, getMapUrl } from './utils';
+import { formatAge, getMapUrl, getTextAfterTitle, hasAutoTitle } from './utils';
 
 test('says how old a post is', () => {
   const now = new Date(2026, 11, 31, 15, 45);
@@ -15,6 +15,16 @@ test('says how old a post is', () => {
   expect(formatAge(new Date(2024, 0, 1), now)).toBe('2 years ago');
   // Shortly after midnight, minutes say more than "yesterday"
   expect(formatAge(new Date(2026, 11, 30, 23, 55), new Date(2026, 11, 31, 0, 5))).toBe('10 minutes ago');
+});
+
+test('does not repeat a sentence that became the title', () => {
+  expect(getTextAfterTitle({ title: 'Great tea.', body: 'Great tea. Go early.' })).toBe('Go early.');
+  expect(getTextAfterTitle({ title: 'Tea house', body: 'Great tea.' })).toBe('Great tea.');
+});
+
+test('recognises titles made from the review', () => {
+  expect(hasAutoTitle({ title: 'Great tea and…', body: 'Great  tea and slow service' })).toBe(true);
+  expect(hasAutoTitle({ title: 'Tea house', body: 'Great tea.' })).toBe(false);
 });
 
 test('map links are safe for any address', () => {

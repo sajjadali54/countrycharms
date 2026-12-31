@@ -18,6 +18,7 @@ const User = require("../models/User");
 const { hashPassword } = require("../utils/password");
 const { insertDemoData, insertDemoDataIfEmpty } = require("../data/demo");
 const Saved = require("../models/Saved");
+const validatePost = require("../utils/validatePost");
 const { isDisputed } = require("../utils/publicPosts");
 const { addMissingScores } = require("../utils/scores");
 
@@ -149,7 +150,7 @@ test("invalid posts return an error per field", async () => {
   const body = { title: { a: 1 }, body: "x".repeat(5001), category: "Nope" };
   const { status, data } = await request("/api/posts", { method: "POST", body });
   assert.equal(status, 400);
-  assert.deepEqual(Object.keys(data.errors).sort(), ["body", "category", "country", "rating", "title"]);
+  assert.deepEqual(Object.keys(data.errors).sort(), ["body", "category", "country", "rating"]);
 });
 
 test("a story page never shows private fields", async () => {
@@ -292,17 +293,37 @@ test("a post can have an address, and typed cities match in any case", async () 
   assert.ok(tooLong.data.errors.address);
 });
 
-test("ratings and map positions are checked", async () => {
-  const add = async (fields) => (await request("/api/posts", { method: "POST", body: { ...validPost, ...fields } })).data;
-  for (const rating of [0, 6, 2.5, "x", null]) assert.ok((await add({ rating })).errors.rating);
+test("a title is optional", () => {
+  const check = (body, title) => validatePost({ ...validPost, title, body });
+  const titleFor = (body, title) => check(body, title).values.title;
+  assert.equal(titleFor("Great tea, slow service. Go early!", " "), "Great tea, slow service.");
+  assert.equal(titleFor("Wow! We stayed for hours."), "Wow! We stayed for hours.");
+  const long = titleFor("word ".repeat(40));
+  assert.ok(long.length <= 81 && long.endsWith("word…"));
+  assert.equal(titleFor("Great tea, slow service.", "Tea house"), "Tea house");
+  assert.ok(check("Great tea, slow service.", "Tea").errors.title, "a title that is given must still make sense");
+  assert.deepEqual(Object.keys(check("Too short").errors), ["body"]);
+});
 
-  const { id } = await add({ rating: "5", wouldReturn: "false", lat: "27.18", lng: 78.04 });
+test("nobody can post under another member's name", async () => {
+  const add = (name, headers) => request("/api/posts", { method: "POST", headers, body: { ...validPost, name } });
+  const nameOf = async ({ data }) => (await Post.findOne({ id: data.id }).lean()).name;
+  assert.ok((await add("traveler-1001")).data.errors.name);
+  assert.equal(await nameOf(await add("Sam")), "Sam");
+  assert.match(await nameOf(await add("Sam", await login("owner@example.com"))), /^Traveler-/);
+});
+
+test("ratings and map positions are checked", async () => {
+  const check = (fields) => validatePost({ ...validPost, ...fields });
+  for (const rating of [0, 6, 2.5, "x", null]) assert.ok(check({ rating }).errors.rating);
+  for (const place of [{ lat: "", lng: "" }, { lat: 91, lng: 0 }, { lat: 1 }, { lat: "x", lng: 2 }]) {
+    assert.equal(check(place).values.location, null);
+  }
+
+  const body = { ...validPost, rating: "5", wouldReturn: "false", lat: "27.18", lng: 78.04 };
+  const { id } = (await request("/api/posts", { method: "POST", body })).data;
   const { post } = (await request(`/api/posts/${id}`)).data;
   assert.deepEqual([post.rating, post.wouldReturn, post.location], [5, false, { lat: 27.18, lng: 78.04 }]);
-  for (const place of [{ lat: "", lng: "" }, { lat: 91, lng: 0 }, { lat: 1 }, { lat: "x", lng: 2 }]) {
-    const created = await add(place);
-    assert.equal((await Post.findOne({ id: created.id }).lean()).location, null);
-  }
 });
 
 test("a post holds up to five photos, and an edit can remove some", async () => {

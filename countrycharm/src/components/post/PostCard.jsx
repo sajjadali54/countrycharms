@@ -5,7 +5,7 @@ import CategoryIcon from '../CategoryIcon';
 import PostImage from './PostImage';
 import { Stars } from '../Stars';
 import TimeAgo from '../TimeAgo';
-import { formatLocation } from '../../data/utils';
+import { formatLocation, getTextAfterTitle } from '../../data/utils';
 
 function PostCard({ post, fromList = false }) {
   return (
@@ -30,7 +30,7 @@ function PostCard({ post, fromList = false }) {
             {post.title}
           </Link>
         </h3>
-        <p className="post-card-text">{post.body}</p>
+        <p className="post-card-text">{getTextAfterTitle(post)}</p>
         <p className="post-card-meta">
           <span className="text-truncate">{post.name}</span>
           {post.commentCount > 0 && (

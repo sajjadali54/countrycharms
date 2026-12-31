@@ -15,7 +15,7 @@ import PhotoGallery from '../components/story/PhotoGallery';
 import Reactions from '../components/story/Reactions';
 import SaveButton from '../components/story/SaveButton';
 import { fetchStory } from '../data/story';
-import { formatDateTime, formatLocation, getImages, getMapUrl, PLACE } from '../data/utils';
+import { formatDateTime, formatLocation, getImages, getMapUrl, getTextAfterTitle, PLACE } from '../data/utils';
 import './App.css';
 import './story.css';
 
@@ -65,7 +65,7 @@ function Story({ post, reactions: initialReactions, related }) {
   const [reactions, setReactions] = useState(initialReactions);
   const [disputed, setDisputed] = useState(post.disputed);
   const images = getImages(post);
-  const paragraphs = post.body.split('\n').filter((paragraph) => paragraph.trim());
+  const paragraphs = getTextAfterTitle(post).split('\n').filter((paragraph) => paragraph.trim());
 
   return (
     <>

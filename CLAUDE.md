@@ -64,7 +64,8 @@ Main frontend behavior:
 - Skeleton cards while loading, and an error state with a retry button
 - `/share` and `/posts/:id/edit` show the post form (`AddPost.js` inside `SharePage.js`). Posts are public at once; guests are warned that they cannot change them later
 - The city is free text with suggestions. The optional address gets suggestions from Photon (`data/places.js`, called from the browser, no key) shown on a Leaflet map (`components/map/`). Picking one stores `location: { lat, lng }`; editing the address text clears it
-- The share form is one compact card (sizes in `addpost.css`): type, stars and "Go again?" in the top row, then story, location, photos and name
+- The share form is one compact card (sizes in `addpost.css`): place search, country and city, then type, stars and "Go again?", the review, photos and an optional title. A picked place fills in the country and city, and suggests the type until someone chooses one
+- Only guests can type a name. Members always post under their alias, and guests cannot use names like "Traveler-123"
 - "Use my location" runs only on click, and needs HTTPS or localhost
 - Photon and OpenStreetMap tiles are free under fair use: keep the typing pause, the attribution and the note under the field
 - Every new post needs a 1-5 `rating`; "Would you go again?" (`wouldReturn`) is optional. Older posts have neither
@@ -180,7 +181,7 @@ Reactions and comments:
 
 Validation:
 
-- Title 5-120 characters, body 50-5000, category Place/Hotel/Food, country required, city and address (max 160) optional
+- Title optional (5-120 characters; without one the first sentence of the review is used), body 20-5000, category Place/Hotel/Food, country required, city and address (max 160) optional
 - Images: up to 5, JPG, PNG, GIF or WebP, max 5 MB each, and the first bytes must match the type
 
 Security decisions:

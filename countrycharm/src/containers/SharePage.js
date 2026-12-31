@@ -32,14 +32,13 @@ function NewPost() {
     <>
       <h1 className="h3 mb-1">Share your experience</h1>
       <p className="text-muted mb-3">Tell others about somewhere worth the trip, or somewhere to avoid.</p>
-      <AddPost user={user} isGuest={!user && !isChecking} onSave={handleSave} onCancel={() => navigate('/')} />
+      <AddPost isGuest={!user && !isChecking} onSave={handleSave} onCancel={() => navigate('/')} />
     </>
   );
 }
 
 function EditPost() {
   const { id } = useParams();
-  const { user } = useAuth();
   const navigate = useNavigate();
   const [post, setPost] = useState(null);
   const [error, setError] = useState('');
@@ -66,7 +65,7 @@ function EditPost() {
       <p className="text-muted mb-3">Readers will see that it was edited.</p>
       {error && <Alert variant="danger">{error}</Alert>}
       {!post && !error && <div className="text-center py-5"><Spinner role="status" aria-label="Loading post" /></div>}
-      {post && <AddPost post={post} user={user} onSave={handleSave} onCancel={() => navigate(-1)} />}
+      {post && <AddPost post={post} onSave={handleSave} onCancel={() => navigate(-1)} />}
     </>
   );
 }

@@ -28,7 +28,7 @@ const postSchema = new mongoose.Schema(
   {
     id: { type: Number, required: true, unique: true },
     title: { type: String, required: true, trim: true, minlength: 5, maxlength: 120 },
-    body: { type: String, required: true, trim: true, minlength: 50, maxlength: 5000 },
+    body: { type: String, required: true, trim: true, minlength: 20, maxlength: 5000 },
     category: {
       type: String,
       required: true,

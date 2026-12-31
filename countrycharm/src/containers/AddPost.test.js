@@ -7,13 +7,13 @@ test('restores a saved draft after a page refresh', () => {
   const draft = { category: 'Food', country: 'India', city: 'Agra', title: 'My draft', name: '', email: '', desc: '' };
   sessionStorage.setItem('addPostDraft', JSON.stringify(draft));
   render(<AddPost />);
-  expect(screen.getByLabelText('Title').value).toBe('My draft');
+  expect(screen.getByLabelText('Title (Optional)').value).toBe('My draft');
   expect(screen.getByLabelText('City (Optional)').value).toBe('Agra');
 });
 
 test('leaving the page keeps the draft', () => {
   const { unmount } = render(<AddPost />);
-  fireEvent.change(screen.getByLabelText('Title'), { target: { name: 'title', value: 'Keep me' } });
+  fireEvent.change(screen.getByLabelText('Title (Optional)'), { target: { name: 'title', value: 'Keep me' } });
   unmount();
   expect(JSON.parse(sessionStorage.getItem('addPostDraft')).title).toBe('Keep me');
 });

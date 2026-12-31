@@ -16,8 +16,8 @@ const getDevicePosition = () =>
     else navigator.geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy: true, timeout: 10000 });
   });
 
-// An address input that suggests places on a map. Picking one is optional.
-function AddressField({ address, city, country, location, error, onChange, onPick, onMove, onRemovePin }) {
+// A place search that shows its results on a map. Picking one is optional.
+function AddressField({ address, location, error, onChange, onPick, onMove, onRemovePin }) {
   const [isSearching, setIsSearching] = useState(false);
   const [places, setPlaces] = useState([]);
   const [message, setMessage] = useState('');
@@ -32,21 +32,21 @@ function AddressField({ address, city, country, location, error, onChange, onPic
     const controller = new AbortController();
     const timer = setTimeout(async () => {
       try {
-        const found = await searchPlaces({ address: address.trim(), city, country }, controller.signal);
+        const found = await searchPlaces(address.trim(), controller.signal);
         if (controller.signal.aborted) return;
         setPlaces(found);
-        setMessage(found.length ? '' : 'Not found on the map. You can keep the address as you typed it.');
+        setMessage(found.length ? '' : 'Not found on the map. Try adding the city, or keep it as you typed it.');
       } catch {
         if (controller.signal.aborted) return;
         setPlaces([]);
-        setMessage('Map suggestions are not available right now. You can still type the address.');
+        setMessage('Map suggestions are not available right now. You can still type the address and choose the country.');
       }
     }, PAUSE);
     return () => {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [isSearching, address, city, country]);
+  }, [isSearching, address]);
 
   const handleChange = (e) => {
     setIsSearching(true);
@@ -83,7 +83,7 @@ function AddressField({ address, city, country, location, error, onChange, onPic
     <>
       <Form.Group controlId="postAddress">
         <div className="d-flex justify-content-between align-items-baseline gap-2">
-          <Form.Label>Address or Place Name (Optional)</Form.Label>
+          <Form.Label>Where was it?</Form.Label>
           <Button variant="link" size="sm" className="flex-shrink-0 p-0" onClick={handleLocate} disabled={isLocating}>
             <Crosshair size={13} aria-hidden="true" /> {isLocating ? 'Locating...' : 'Use my location'}
           </Button>
@@ -92,7 +92,7 @@ function AddressField({ address, city, country, location, error, onChange, onPic
           name="address"
           value={address}
           onChange={handleChange}
-          placeholder="A street, landmark, hotel or restaurant"
+          placeholder="Search a place, hotel, restaurant or address"
           autoComplete="off"
           maxLength={160}
           isInvalid={!!error}
@@ -100,7 +100,7 @@ function AddressField({ address, city, country, location, error, onChange, onPic
         />
         <Form.Control.Feedback type="invalid">{error}</Form.Control.Feedback>
         <Form.Text id="addressHelp">
-          To find it on the map, your location details are sent to Photon, an OpenStreetMap search service.
+          Searches are sent to Photon, an OpenStreetMap service.
         </Form.Text>
       </Form.Group>
 

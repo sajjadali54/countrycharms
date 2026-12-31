@@ -102,6 +102,9 @@ router.get("/:id", async (req, res) => {
 router.post("/", createLimiter, uploadImages, checkImageContent, async (req, res) => {
   try {
     const { values, errors } = validatePost(req.body);
+    // Members always post under their own alias, and guests cannot borrow one.
+    if (req.user) values.name = req.user.alias;
+    else if (/^traveler-\d+$/i.test(values.name)) errors.name = "Names like this belong to members";
     if (Object.keys(errors).length) {
       await removeUploadedFiles(req);
       return res.status(400).json({ error: "Validation failed", errors });
@@ -111,7 +114,6 @@ router.post("/", createLimiter, uploadImages, checkImageContent, async (req, res
     const latest = await Post.findOne().sort({ id: -1 }).select("id").lean();
     const post = await Post.create({
       ...values,
-      name: req.body.name?.trim() ? values.name : req.user?.alias || "Anonymous",
       owner: req.user?._id,
       id: (latest?.id || 0) + 1,
       image: images[0] || "",

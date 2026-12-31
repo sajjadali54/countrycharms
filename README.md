@@ -42,6 +42,7 @@ These accounts exist only in your own local copy.
 ## Features
 
 - **Stories:** search, filters, photo uploads and a shareable page for each story
+- **Quick to share:** a place, stars and a sentence are enough; the map fills in the city, country and type
 - **Ratings:** 1 to 5 stars and "Would you go again?"
 - **Sorting:** newest, most trusted or most discussed
 - **Locations:** address suggestions on a map while you type, a pin you can drag, "Use my location", and a Google Maps link (no API keys needed)

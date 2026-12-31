@@ -39,5 +39,13 @@ export const getMapUrl = ({ location, address, city, country }) =>
     location ? `${location.lat},${location.lng}` : [address, city, country].filter(Boolean).join(", ")
   )}`;
 
+// True when the API made the title from the start of the review, sometimes shortened with "…"
+export const hasAutoTitle = ({ title, body }) =>
+  body.replace(/\s+/g, " ").startsWith(title.replace(/…$/, ""));
+
+// Avoids showing the first sentence twice when it is also the title
+export const getTextAfterTitle = ({ title, body }) =>
+  body.startsWith(title) ? body.slice(title.length).trim() : body;
+
 // Older posts hold a single "image"
 export const getImages = ({ image, images }) => (images?.length ? images : [image].filter(Boolean));

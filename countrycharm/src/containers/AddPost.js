@@ -10,7 +10,7 @@ import { StarInput } from '../components/Stars';
 import AddressField from '../components/map/AddressField';
 import { getImageUrl } from '../data/api';
 import { countries, placeData } from '../data/Countries';
-import { getImages } from '../data/utils';
+import { getImages, hasAutoTitle } from '../data/utils';
 
 import './addpost.css';
 
@@ -18,9 +18,12 @@ const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
 const MAX_IMAGES = 5;
 
+const MIN_REVIEW = 20;
+
 const EMPTY_FORM = {
   category: 'Place',
-  country: 'Pakistan',
+  hasChosenCategory: false, // Until then, the place on the map may suggest one
+  country: '',
   city: '',
   address: '',
   location: null, // { lat, lng } when a spot on the map was picked
@@ -43,13 +46,14 @@ class AddPost extends Component {
     const saved = post
       ? {
           category: post.category,
+          hasChosenCategory: true,
           country: post.country,
           city: post.city,
           address: post.address || '',
           location: post.location || null,
           rating: post.rating || null,
           wouldReturn: post.wouldReturn ?? null,
-          title: post.title,
+          title: hasAutoTitle(post) ? '' : post.title, // So it follows changes to the review
           name: post.name,
           desc: post.body
         }
@@ -60,6 +64,7 @@ class AddPost extends Component {
       // Photos already on the server have a "path"; newly chosen ones have a "file"
       photos: post ? getImages(post).map((path) => ({ path, url: getImageUrl(path) })) : [],
       errors: {},
+      isDraftSaved: Boolean(!post && saved),
       isSubmitting: false
     };
   }
@@ -76,26 +81,33 @@ class AddPost extends Component {
   handleInputChange = (e) => {
     const { name, value } = e.target;
     const changes = { [name]: value };
-    // The old city and address are in the previous country
-    if (name === 'country') Object.assign(changes, { city: '', address: '', location: null });
+    // The old city and pin are in the previous country
+    if (name === 'country' && this.state.country) Object.assign(changes, { city: '', location: null });
     // A pin for the old address would mislead people
     if (name === 'address') changes.location = null;
     this.change(changes);
   };
 
   // A place from the map suggestions, or the person's own location
-  handlePick = ({ address, city, country, location }) => {
+  handlePick = ({ address, city, country, category, location }) => {
     const newCountry = countries.includes(country) ? country : this.state.country;
     // Without a city in the result, keep the typed one unless it is in another country
     const newCity = city || (newCountry === this.state.country ? this.state.city : '');
-    this.change({ address: address.slice(0, 160), location, country: newCountry, city: newCity.slice(0, 80) });
+    this.change({
+      address: address.slice(0, 160),
+      location,
+      country: newCountry,
+      city: newCity.slice(0, 80),
+      ...(category && !this.state.hasChosenCategory ? { category } : {})
+    });
   };
 
   change = (changes) => {
     const fixed = Object.fromEntries(Object.keys(changes).map((name) => [name, null]));
-    this.setState(({ errors }) => ({ ...changes, errors: { ...errors, ...fixed } }), () => {
-      if (this.props.post) return; // Edits are not drafts
-      const { errors, isSubmitting, photos, ...draft } = this.state;
+    const isDraft = !this.props.post; // Edits are not drafts
+    this.setState(({ errors }) => ({ ...changes, isDraftSaved: isDraft, errors: { ...errors, ...fixed } }), () => {
+      if (!isDraft) return;
+      const { errors, isSubmitting, isDraftSaved, photos, ...draft } = this.state;
       sessionStorage.setItem('addPostDraft', JSON.stringify(draft));
     });
   };
@@ -124,26 +136,22 @@ class AddPost extends Component {
 
   validateForm = () => {
     const errors = {};
-    const { title, desc, category, rating } = this.state;
+    const { title, desc, country, rating } = this.state;
 
-    if (!title.trim()) {
-      errors.title = 'Title is required';
-    } else if (title.trim().length < 5) {
-      errors.title = 'Title must be at least 5 characters';
+    if (!country) {
+      errors.country = 'Please choose a country';
     }
 
-    if (!desc.trim()) {
-      errors.desc = 'Description is required';
-    } else if (desc.trim().length < 50) {
-      errors.desc = 'Description must be at least 50 characters';
+    if (title.trim() && title.trim().length < 5) {
+      errors.title = 'Use at least 5 characters, or leave it empty';
+    }
+
+    if (desc.trim().length < MIN_REVIEW) {
+      errors.desc = `Please write at least ${MIN_REVIEW} characters`;
     }
 
     if (!rating) {
       errors.rating = 'Please choose 1 to 5 stars';
-    }
-
-    if (!category) {
-      errors.category = 'Please select a category';
     }
 
     return errors;
@@ -175,7 +183,7 @@ class AddPost extends Component {
     postData.append('rating', this.state.rating);
     if (this.state.wouldReturn !== null) postData.append('wouldReturn', this.state.wouldReturn);
     postData.append('title', this.state.title);
-    postData.append('name', this.state.name); // The API fills in an alias when this is empty
+    if (this.props.isGuest) postData.append('name', this.state.name); // Members post under their alias
     postData.append('body', this.state.desc);
     const { photos } = this.state;
     photos.filter(({ file }) => file).forEach(({ file }) => postData.append('images', file));
@@ -201,13 +209,13 @@ class AddPost extends Component {
 
   clearForm = () => {
     this.state.photos.forEach(this.releasePreview);
-    this.setState({ ...EMPTY_FORM, photos: [], errors: {}, isSubmitting: false });
+    this.setState({ ...EMPTY_FORM, photos: [], errors: {}, isDraftSaved: false, isSubmitting: false });
     sessionStorage.removeItem('addPostDraft');
   };
 
   render() {
-    const { post, user, isGuest, onCancel } = this.props;
-    const { category, country, city, address, location, rating, wouldReturn, title, name, desc, photos, errors, isSubmitting } = this.state;
+    const { post, isGuest, onCancel } = this.props;
+    const { category, country, city, address, location, rating, wouldReturn, title, name, desc, photos, errors, isDraftSaved, isSubmitting } = this.state;
 
     return (
       <div className="panel share-form">
@@ -219,85 +227,27 @@ class AddPost extends Component {
         )}
 
         <Form onSubmit={this.handleSubmit} id="addPostForm">
-          {/* Quick choices */}
-          <div className="share-choices">
-            <fieldset>
-              <legend>Type</legend>
-              <div className="choice-pills">
-                {['Place', 'Hotel', 'Food'].map((cat) => (
-                  <button
-                    key={cat}
-                    type="button"
-                    aria-pressed={category === cat}
-                    onClick={() => this.change({ category: cat })}
-                  >
-                    <CategoryIcon category={cat} size={15} />
-                    {cat}
-                  </button>
-                ))}
-              </div>
-              {errors.category && <div className="text-danger small mt-1">{errors.category}</div>}
-            </fieldset>
-
-            <StarInput value={rating} onChange={(stars) => this.change({ rating: stars })} error={errors.rating} />
-
-            <fieldset>
-              <legend>Go again? (Optional)</legend>
-              <div className="choice-pills">
-                {[[true, 'Yes'], [false, 'No']].map(([answer, label]) => (
-                  <button
-                    key={label}
-                    type="button"
-                    aria-pressed={wouldReturn === answer}
-                    onClick={() => this.change({ wouldReturn: wouldReturn === answer ? null : answer })}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-            </fieldset>
-          </div>
-
-          {/* The story */}
-          <Form.Group className="mb-3" controlId="postTitle">
-            <Form.Label>Title</Form.Label>
-            <Form.Control
-              name="title"
-              value={title}
-              onChange={this.handleInputChange}
-              placeholder="Sum it up in one line"
-              maxLength={120}
-              isInvalid={!!errors.title}
-            />
-            <Form.Control.Feedback type="invalid">{errors.title}</Form.Control.Feedback>
-          </Form.Group>
-
-          <Form.Group className="mb-3" controlId="postDescription">
-            <Form.Label>Description</Form.Label>
-            <Form.Control
-              as="textarea"
-              name="desc"
-              value={desc}
-              onChange={this.handleInputChange}
-              placeholder="What was it like? Any tips for others?"
-              rows={4}
-              maxLength={5000}
-              isInvalid={!!errors.desc}
-              aria-describedby="descHelp"
-            />
-            <Form.Text id="descHelp" className={errors.desc ? 'text-danger' : 'text-muted'}>
-              {errors.desc || `${desc.length}/5000 characters (min 50)`}
-            </Form.Text>
-          </Form.Group>
-
           {/* Location */}
           <Row className="g-3 mb-3">
+            <Col xs={12}>
+              <AddressField
+                address={address}
+                location={location}
+                error={errors.address}
+                onChange={this.handleInputChange}
+                onPick={this.handlePick}
+                onMove={(moved) => this.change({ location: moved })}
+                onRemovePin={() => this.change({ location: null })}
+              />
+            </Col>
             <Col xs={6}>
               <Form.Group controlId="postCountry">
                 <Form.Label>Country</Form.Label>
-                <Form.Select name="country" value={country} onChange={this.handleInputChange}>
+                <Form.Select name="country" value={country} onChange={this.handleInputChange} isInvalid={!!errors.country}>
+                  <option value="" disabled>Choose a country</option>
                   {countries.map((countryName) => <option key={countryName}>{countryName}</option>)}
                 </Form.Select>
+                <Form.Control.Feedback type="invalid">{errors.country}</Form.Control.Feedback>
               </Form.Group>
             </Col>
             <Col xs={6}>
@@ -319,20 +269,64 @@ class AddPost extends Component {
                 <Form.Control.Feedback type="invalid">{errors.city}</Form.Control.Feedback>
               </Form.Group>
             </Col>
-            <Col xs={12}>
-              <AddressField
-                address={address}
-                city={city}
-                country={country}
-                location={location}
-                error={errors.address}
-                onChange={this.handleInputChange}
-                onPick={this.handlePick}
-                onMove={(moved) => this.change({ location: moved })}
-                onRemovePin={() => this.change({ location: null })}
-              />
-            </Col>
           </Row>
+
+          {/* Quick choices */}
+          <div className="share-choices">
+            <fieldset>
+              <legend>Type</legend>
+              <div className="choice-pills">
+                {['Place', 'Hotel', 'Food'].map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    aria-pressed={category === cat}
+                    onClick={() => this.change({ category: cat, hasChosenCategory: true })}
+                  >
+                    <CategoryIcon category={cat} size={15} />
+                    {cat}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+
+            <StarInput value={rating} onChange={(stars) => this.change({ rating: stars })} error={errors.rating} />
+
+            <fieldset>
+              <legend>Go again? (Optional)</legend>
+              <div className="choice-pills">
+                {[[true, 'Yes'], [false, 'No']].map(([answer, label]) => (
+                  <button
+                    key={label}
+                    type="button"
+                    aria-pressed={wouldReturn === answer}
+                    onClick={() => this.change({ wouldReturn: wouldReturn === answer ? null : answer })}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+          </div>
+
+          {/* Review */}
+          <Form.Group className="mb-3" controlId="postDescription">
+            <Form.Label>Your review</Form.Label>
+            <Form.Control
+              as="textarea"
+              name="desc"
+              value={desc}
+              onChange={this.handleInputChange}
+              placeholder="What was it like? Any tips for others?"
+              rows={4}
+              maxLength={5000}
+              isInvalid={!!errors.desc}
+              aria-describedby="descHelp"
+            />
+            <Form.Text id="descHelp" className={errors.desc ? 'text-danger' : 'text-muted'}>
+              {errors.desc || `${desc.length}/5000 characters (at least ${MIN_REVIEW})`}
+            </Form.Text>
+          </Form.Group>
 
           {/* Photos */}
           <Form.Group className="mb-3" controlId="postImage">
@@ -369,19 +363,42 @@ class AddPost extends Component {
             </Form.Text>
           </Form.Group>
 
+          {/* Title */}
+          <Form.Group className="mb-3" controlId="postTitle">
+            <Form.Label>Title (Optional)</Form.Label>
+            <Form.Control
+              name="title"
+              value={title}
+              onChange={this.handleInputChange}
+              placeholder="Empty? We use the first sentence of your review"
+              maxLength={120}
+              isInvalid={!!errors.title}
+            />
+            <Form.Control.Feedback type="invalid">{errors.title}</Form.Control.Feedback>
+          </Form.Group>
+
           {errors.submit && <Alert variant="danger" className="py-2 px-3">{errors.submit}</Alert>}
 
           <div className="share-footer">
-            <Form.Group controlId="postName">
-              <Form.Label>Your Name (Optional)</Form.Label>
-              <Form.Control
-                name="name"
-                value={name}
-                onChange={this.handleInputChange}
-                placeholder={user?.alias || 'Anonymous'}
-                maxLength={80}
-              />
-            </Form.Group>
+            <div>
+              {isGuest && (
+                <Form.Group controlId="postName">
+                  <Form.Label>Your Name (Optional)</Form.Label>
+                  <Form.Control
+                    name="name"
+                    value={name}
+                    onChange={this.handleInputChange}
+                    placeholder="Anonymous"
+                    maxLength={80}
+                    isInvalid={!!errors.name}
+                  />
+                  <Form.Control.Feedback type="invalid">{errors.name}</Form.Control.Feedback>
+                </Form.Group>
+              )}
+              <small className="text-muted" role="status">
+                {isDraftSaved && `Draft saved in this tab${photos.length ? ', without photos' : ''}`}
+              </small>
+            </div>
             <div className="d-flex gap-2">
               {!post && (
                 <Button variant="link" className="px-2" onClick={this.clearForm} disabled={isSubmitting}>Clear</Button>
