@@ -17,7 +17,9 @@ const Reaction = require("../models/Reaction");
 const User = require("../models/User");
 const { hashPassword } = require("../utils/password");
 const { insertDemoData, insertDemoDataIfEmpty } = require("../data/demo");
+const Saved = require("../models/Saved");
 const { isDisputed } = require("../utils/publicPosts");
+const { addMissingScores } = require("../utils/scores");
 
 const PASSWORD = "correct horse battery";
 const PNG = Buffer.from("89504e470d0a1a0a0000000d49484452", "hex");
@@ -26,6 +28,7 @@ const validPost = {
   body: "A long enough description (really) for the validation rules to accept it.",
   category: "Place",
   country: "India",
+  rating: 4,
   email: "secret@example.com",
 };
 
@@ -53,7 +56,7 @@ before(async () => {
     serverSelectionTimeoutMS: 5000,
   });
   await mongoose.connection.dropDatabase();
-  await Promise.all([Post.init(), User.init(), Reaction.init(), Comment.init()]);
+  await Promise.all([Post.init(), User.init(), Reaction.init(), Comment.init(), Saved.init()]);
   const passwordHash = await hashPassword(PASSWORD);
   await User.create([
     { email: "admin@example.com", passwordHash },
@@ -95,10 +98,10 @@ async function login(email) {
   return { Cookie: response.headers.get("set-cookie").split(";")[0] };
 }
 
-function imageForm(bytes, filename = "photo.png") {
+function imageForm(bytes, filename = "photo.png", count = 1) {
   const form = new FormData();
   Object.entries(validPost).forEach(([key, value]) => form.append(key, value));
-  form.append("image", new Blob([bytes], { type: "image/png" }), filename);
+  for (let i = 0; i < count; i++) form.append("images", new Blob([bytes], { type: "image/png" }), filename);
   return form;
 }
 
@@ -146,7 +149,7 @@ test("invalid posts return an error per field", async () => {
   const body = { title: { a: 1 }, body: "x".repeat(5001), category: "Nope" };
   const { status, data } = await request("/api/posts", { method: "POST", body });
   assert.equal(status, 400);
-  assert.deepEqual(Object.keys(data.errors).sort(), ["body", "category", "country", "title"]);
+  assert.deepEqual(Object.keys(data.errors).sort(), ["body", "category", "country", "rating", "title"]);
 });
 
 test("a story page never shows private fields", async () => {
@@ -289,6 +292,84 @@ test("a post can have an address, and typed cities match in any case", async () 
   assert.ok(tooLong.data.errors.address);
 });
 
+test("ratings and map positions are checked", async () => {
+  const add = async (fields) => (await request("/api/posts", { method: "POST", body: { ...validPost, ...fields } })).data;
+  for (const rating of [0, 6, 2.5, "x", null]) assert.ok((await add({ rating })).errors.rating);
+
+  const { id } = await add({ rating: "5", wouldReturn: "false", lat: "27.18", lng: 78.04 });
+  const { post } = (await request(`/api/posts/${id}`)).data;
+  assert.deepEqual([post.rating, post.wouldReturn, post.location], [5, false, { lat: 27.18, lng: 78.04 }]);
+  for (const place of [{ lat: "", lng: "" }, { lat: 91, lng: 0 }, { lat: 1 }, { lat: "x", lng: 2 }]) {
+    const created = await add(place);
+    assert.equal((await Post.findOne({ id: created.id }).lean()).location, null);
+  }
+});
+
+test("a post holds up to five photos, and an edit can remove some", async () => {
+  const headers = await login("owner@example.com");
+  const files = () => fs.readdirSync(uploadDir).length;
+  const before = files();
+  const tooMany = await request("/api/posts", { method: "POST", headers, body: imageForm(PNG, "a.png", 6) });
+  assert.equal(tooMany.data.error, "You can add up to 5 photos");
+  assert.equal(files(), before);
+
+  const { data } = await request("/api/posts", { method: "POST", headers, body: imageForm(PNG, "a.png", 4) });
+  const url = `/api/account/posts/${data.id}`;
+  const { images } = await Post.findOne({ id: data.id }).lean();
+  assert.equal(images.length, 4);
+
+  const twoMore = imageForm(PNG, "b.png", 2);
+  assert.equal((await request(url, { method: "PUT", headers, body: twoMore })).status, 400);
+  assert.equal(files(), before + 4, "rejected photos are cleaned up");
+
+  twoMore.append("keepImages", JSON.stringify([images[2], "/uploads/not-mine.png"]));
+  const { post } = (await request(url, { method: "PUT", headers, body: twoMore })).data;
+  assert.equal(post.images.length, 3);
+  assert.equal(post.image, images[2], "the first photo is the cover");
+  assert.equal(files(), before + 3);
+  await request(url, { method: "DELETE", headers });
+  assert.equal(files(), before);
+});
+
+test("lists can be sorted by trust and by discussion", async () => {
+  const headers = await login("user@example.com");
+  const [few, many] = await Post.create([{ ...validPost, id: 1 }, { ...validPost, id: 2 }, { ...validPost, id: 3 }]);
+  const vote = (post, value, length) =>
+    Reaction.create(Array.from({ length }, () => ({ post: post._id, user: new mongoose.Types.ObjectId(), value })));
+  await vote(few, "like", 1);
+  await vote(many, "like", 19);
+  await vote(many, "dislike", 1);
+  await Post.collection.updateMany({}, { $unset: { trustScore: "", commentCount: "" } });
+  await addMissingScores();
+  const ids = async (sort) => (await request(`/api/posts?sort=${sort}`)).data.posts.map((post) => post.id);
+  assert.deepEqual(await ids("trusted"), [2, 1, 3], "19 of 20 beats 1 of 1");
+  assert.deepEqual(await ids("discussed"), await ids("newest"));
+  assert.deepEqual(await ids("constructor"), await ids("newest"));
+
+  const url = "/api/posts/1/comments";
+  const { data: comment } = await request(url, { method: "POST", headers, body: { body: "Nice" } });
+  assert.equal((await ids("discussed"))[0], 1);
+  assert.equal((await request("/api/posts?sort=discussed")).data.posts[0].commentCount, 1);
+  await request(`/api/comments/${comment.id}`, { method: "DELETE", headers });
+  assert.equal((await Post.findOne({ id: 1 }).lean()).commentCount, 0);
+});
+
+test("saved stories are private to each account", async () => {
+  await Post.create([{ ...validPost, id: 1 }, { ...validPost, id: 2 }]);
+  const headers = await login("user@example.com");
+  const save = (id, method = "PUT", as = headers) => request(`/api/posts/${id}/saved`, { method, headers: as });
+  assert.equal((await save(1, "PUT", {})).status, 401);
+  assert.equal((await save(99)).status, 404);
+  for (const id of [1, 1, 2]) assert.equal((await save(id)).status, 200);
+  const list = async (as) => (await request("/api/account/saved", { headers: as })).data.posts.map((post) => post.id);
+  assert.deepEqual(await list(headers), [2, 1]);
+  assert.deepEqual(await list(await login("owner@example.com")), []);
+  assert.equal((await request("/api/posts/1", { headers })).data.post.isSaved, true);
+  assert.equal((await request("/api/posts/1")).data.post.isSaved, false);
+  await save(1, "DELETE");
+  assert.deepEqual(await list(headers), [2]);
+});
+
 test("only the owner can edit or delete a post", async () => {
   const owner = await login("owner@example.com");
   const created = await request("/api/posts", { method: "POST", headers: owner, body: imageForm(PNG) });
@@ -310,7 +391,7 @@ test("only the owner can edit or delete a post", async () => {
   assert.ok(post.editedAt, "readers can see it was edited");
   const imagePath = path.join(uploadDir, path.basename(post.image));
   assert.ok(fs.existsSync(imagePath), "the photo is kept");
-  await request(url, { method: "PUT", headers: owner, body: { ...edited, removeImage: "true" } });
+  await request(url, { method: "PUT", headers: owner, body: { ...edited, keepImages: "[]" } });
   assert.equal(fs.existsSync(imagePath), false);
 
   await request(`/api/posts/${created.data.id}/comments`, { method: "POST", headers: other, body: { body: "Nice" } });

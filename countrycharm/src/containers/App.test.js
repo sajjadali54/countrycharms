@@ -38,6 +38,16 @@ test('filters, searches and pages through the API', async () => {
   expect(lastUrl()).toContain('country=India');
 });
 
+test('sorting is part of the address, but not a filter', async () => {
+  render(<App />);
+  await screen.findByText('A quiet valley');
+  fireEvent.change(screen.getByLabelText('Sort by'), { target: { value: 'trusted' } });
+  await screen.findByText('Most trusted stories');
+  await screen.findByText('Showing 1–9 of 20 posts');
+  expect(lastUrl()).toContain('sort=trusted');
+  expect(screen.queryByText('Clear all')).toBeNull();
+});
+
 test('links each card to its story', async () => {
   render(<App />);
   const link = await screen.findByRole('link', { name: 'A quiet valley' });
@@ -60,7 +70,7 @@ test('shows a drawn scene when a photo fails to load', async () => {
 });
 
 test('filters survive a round trip through the address bar', () => {
-  const filters = { category: 'Food', country: 'India', city: '', search: 'a & b' };
+  const filters = { category: 'Food', country: 'India', city: '', search: 'a & b', sort: 'trusted' };
   const params = new URLSearchParams(writeParams(filters, 3).toString());
   expect(readParams(params)).toEqual({ filters, page: 3 });
   expect(writeParams(readParams(new URLSearchParams()).filters, 1).toString()).toBe('');

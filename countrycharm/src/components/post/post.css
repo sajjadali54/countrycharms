@@ -132,6 +132,11 @@
   font-size: 0.875rem;
 }
 
+.post-card-comments {
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
 .post-card-meta time {
   flex-shrink: 0;
 }

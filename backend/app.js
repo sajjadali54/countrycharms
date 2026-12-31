@@ -5,7 +5,7 @@ const helmet = require("helmet");
 const mongoose = require("mongoose");
 const { loadUser } = require("./middleware/auth");
 const { createSessionMiddleware } = require("./middleware/session");
-const { uploadDir } = require("./middleware/upload");
+const { MAX_IMAGES, uploadDir } = require("./middleware/upload");
 const accountRouter = require("./routes/account");
 const authRouter = require("./routes/auth");
 const discussionRouter = require("./routes/discussion");
@@ -69,6 +69,9 @@ function createApp({ redis } = {}) {
     }
     if (error.code === "LIMIT_FILE_SIZE") {
       return res.status(400).json({ error: "Image must be 5MB or smaller" });
+    }
+    if (["LIMIT_FILE_COUNT", "LIMIT_UNEXPECTED_FILE"].includes(error.code)) {
+      return res.status(400).json({ error: `You can add up to ${MAX_IMAGES} photos` });
     }
     if (error.name === "MulterError") {
       return res.status(400).json({ error: "Invalid upload" });

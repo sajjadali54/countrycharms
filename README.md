@@ -34,14 +34,19 @@ These accounts exist only in your own local copy.
 
 1. Search for "tea", filter by country, then share the page address: the filters are part of it.
 2. Open the "Lake view" hotel in Agra, which readers have marked as disputed.
-3. Log in as the member. React to a story, reply to a comment, then edit or delete your own.
-4. Share an experience with an address, then open it on the map. It is public at once, and you can change it under **My posts**.
-5. Log in as the second member to see that you cannot change other people's content.
+3. Sort by "Most trusted". One vote out of one ranks below 19 out of 20.
+4. Log in as the member. Save a story, react to a story, reply to a comment, then edit or delete your own.
+5. Share an experience. Start typing an address, such as "Eiffel", and pick it on the map. It is public at once, and you can change it under **My posts**.
+6. Log in as the second member to see that you cannot change other people's content.
 
 ## Features
 
 - **Stories:** search, filters, photo uploads and a shareable page for each story
-- **Locations:** any country, city and address, with a Google Maps link (no API key needed)
+- **Ratings:** 1 to 5 stars and "Would you go again?"
+- **Sorting:** newest, most trusted or most discussed
+- **Locations:** address suggestions on a map while you type, a pin you can drag, and a Google Maps link (no API keys needed)
+- **Photos:** up to five per story, with a full-size viewer
+- **Saved stories:** a private list for your next trip
 - **Reactions:** members vote on whether a review is accurate; doubtful reviews are labelled "Disputed by readers", never removed
 - **Comments:** one level of replies and author badges; edit or delete your own at any time
 - **Accounts:** public nicknames, private emails, and edit or delete for your own posts
@@ -63,6 +68,9 @@ Some decisions worth a look:
 - Uploads are checked by their content, not just their name, and are saved under random names.
 - Only the writer can change a post or comment, and the API checks this on every request.
 - Deleting a comment that has replies erases its text but keeps other people's replies.
+- "Most trusted" uses the Wilson score, so a few lucky votes cannot beat many good ones.
+
+Maps use [OpenStreetMap](https://www.openstreetmap.org/copyright) data, with address search by [Photon](https://photon.komoot.io). Addresses typed in the form are sent to Photon. Without internet access, everything else still works.
 
 ## Develop without Docker
 
@@ -71,7 +79,7 @@ You need Node.js 22 or newer and MongoDB. Redis is optional.
 ```
 cd backend
 npm install
-npm run seed      # replaces all posts, comments and reactions with the sample stories
+npm run seed      # replaces all posts, comments, reactions and saved stories with the sample stories
 npm start
 ```
 

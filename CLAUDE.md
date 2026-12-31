@@ -63,7 +63,12 @@ Main frontend behavior:
 - Each post has its own story page at `/posts/:id` with reactions, comments and related stories
 - Skeleton cards while loading, and an error state with a retry button
 - `/share` and `/posts/:id/edit` show the post form (`AddPost.js` inside `SharePage.js`). Posts are public at once; guests are warned that they cannot change them later
-- The city is free text with suggestions; the address is optional and gives a Google Maps link (`getMapUrl`, no API key)
+- The city is free text with suggestions. The optional address gets suggestions from Photon (`data/places.js`, called from the browser, no key) shown on a Leaflet map (`components/map/`). Picking one stores `location: { lat, lng }`; editing the address text clears it
+- Photon and OpenStreetMap tiles are free under fair use: keep the typing pause, the attribution and the note under the field
+- Every new post needs a 1-5 `rating`; "Would you go again?" (`wouldReturn`) is optional. Older posts have neither
+- `sort` (newest, trusted, discussed) is kept in the address with the filters
+- `/saved` lists bookmarked stories, which are private to the account
+- Up to 5 photos per post. `image` is the cover and equals `images[0]`; older posts only have `image`, so read photos with `getImages`
 - Times show as an age such as "Yesterday at 3:45 PM" (`TimeAgo.jsx`, `formatAge`); the story page also shows the exact time
 - Text drafts persist in `sessionStorage`; leaving the page keeps the draft
 - Images are checked and previewed in the browser, then sent as `multipart/form-data`
@@ -85,6 +90,7 @@ countrycharm/src/containers/SearchPost.js
 countrycharm/src/containers/StoryPage.js
 countrycharm/src/containers/LoginPage.js
 countrycharm/src/containers/AccountPage.js
+countrycharm/src/containers/SavedPage.js
 countrycharm/src/data/api.js                  shared fetch helper and image URLs
 countrycharm/src/data/posts.js
 countrycharm/src/data/account.js
@@ -120,8 +126,8 @@ backend/server.js             connects to MongoDB and Redis, then starts the app
 backend/app.js                middleware, routes and error handling
 backend/routes/               posts, discussion (reactions, comments), auth, account
 backend/middleware/           upload, session, auth (loadUser, requireUser)
-backend/models/               Post, Comment, Reaction, User
-backend/utils/                cache, pagination, password, validatePost
+backend/models/               Post, Comment, Reaction, Saved, User
+backend/utils/                cache, pagination, password, publicPosts, scores, validatePost
 backend/data/                 sample stories and demo accounts
 backend/test/api.test.js
 ```
@@ -133,6 +139,7 @@ GET   /api/health
 GET   /api/posts                          newest first
 GET   /api/posts/:id                      { post, reactions, related }
 PUT   /api/posts/:id/reaction             { value: "like" / "dislike" / null } (accounts)
+PUT   /api/posts/:id/saved                bookmark; DELETE removes it (accounts)
 GET   /api/posts/:id/comments             ?before=<last comment id>
 POST  /api/posts/:id/comments             { body, parentId? } (accounts)
 PUT   /api/comments/:id                   { body } (own comments)
@@ -143,11 +150,14 @@ POST  /api/auth/login
 GET   /api/auth/me
 POST  /api/auth/logout
 GET   /api/account/posts                  own posts
+GET   /api/account/saved                  bookmarked posts
 PUT   /api/account/posts/:id              edit; sets editedAt
 DELETE /api/account/posts/:id
 ```
 
-`GET /api/posts` accepts `category`, `country`, `city`, `search`, `page` and `limit` (max 100).
+`GET /api/posts` accepts `category`, `country`, `city`, `search`, `sort`, `page` and `limit` (max 100). `trustScore` (Wilson score), `commentCount` and `disputed` are stored on the post by `utils/scores.js` after every vote or comment.
+
+Photos are sent as `images`. An edit also sends `keepImages`, a JSON list of the stored photos to keep.
 
 Ownership (this replaced moderation, at the user's request):
 
@@ -169,7 +179,7 @@ Reactions and comments:
 Validation:
 
 - Title 5-120 characters, body 50-5000, category Place/Hotel/Food, country required, city and address (max 160) optional
-- Images: JPG, PNG, GIF or WebP, max 5 MB, and the first bytes must match the type
+- Images: up to 5, JPG, PNG, GIF or WebP, max 5 MB each, and the first bytes must match the type
 
 Security decisions:
 
@@ -180,7 +190,7 @@ Security decisions:
 - The database stores `/uploads/<name>` paths; image URLs sent by clients are ignored, so a post cannot point at an outside image.
 - In production `SESSION_SECRET` is required, cookies need HTTPS, and one proxy is trusted.
 
-Caching: Redis caches public lists for `REDIS_CACHE_TTL` seconds and is cleared whenever a post is added, changed, deleted or becomes disputed. The API works without Redis.
+Caching: Redis caches public lists for `REDIS_CACHE_TTL` seconds and is cleared whenever a post is added, changed, deleted, voted on or commented on. The API works without Redis.
 
 Local setup:
 

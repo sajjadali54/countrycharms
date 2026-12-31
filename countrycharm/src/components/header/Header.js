@@ -25,6 +25,7 @@ function UserMenu({ user, logOut }) {
           Others see you as <strong>{user.alias}</strong>
         </Dropdown.Header>
         <Dropdown.Item as={Link} to="/account">My posts</Dropdown.Item>
+        <Dropdown.Item as={Link} to="/saved">Saved stories</Dropdown.Item>
         <Dropdown.Divider />
         <Dropdown.Item as="button" type="button" onClick={handleLogout}>Log out</Dropdown.Item>
       </Dropdown.Menu>

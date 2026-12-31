@@ -1,13 +1,21 @@
 const express = require("express");
 const { rateLimit } = require("express-rate-limit");
 const Post = require("../models/Post");
-const { upload, checkImageContent, removeUploadedFile } = require("../middleware/upload");
+const Saved = require("../models/Saved");
+const { uploadImages, checkImageContent, getUploadedPaths, removeUploadedFiles } = require("../middleware/upload");
 const { readCache, writeCache, invalidatePostCache } = require("../utils/cache");
 const getPagination = require("../utils/pagination");
 const { findPublicPost, getReactions, isOwner, toPublicPost } = require("../utils/publicPosts");
 const validatePost = require("../utils/validatePost");
 
 const router = express.Router();
+
+// Newer posts come first when the scores are equal. _id keeps the page order stable.
+const SORTS = {
+  newest: { createdAt: -1, _id: -1 },
+  trusted: { trustScore: -1, createdAt: -1, _id: -1 },
+  discussed: { commentCount: -1, createdAt: -1, _id: -1 },
+};
 
 const createLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -46,8 +54,9 @@ function buildQuery({ search, city, ...exactFilters }) {
 router.get("/", async (req, res) => {
   const filters = getFilters(req.query);
   const { page, limit, skip } = getPagination(req.query, 100);
+  const sort = Object.hasOwn(SORTS, String(req.query.sort)) ? String(req.query.sort) : "newest";
   const redis = req.app.locals.redis;
-  const cacheKey = `posts:${JSON.stringify({ ...filters, page, limit })}`;
+  const cacheKey = `posts:${JSON.stringify({ ...filters, sort, page, limit })}`;
 
   const cached = await readCache(redis, cacheKey);
   if (cached) return res.json(cached);
@@ -56,7 +65,7 @@ router.get("/", async (req, res) => {
   const [posts, count] = await Promise.all([
     Post.find(query)
       .select(Post.PUBLIC_FIELDS)
-      .sort({ createdAt: -1, _id: -1 }) // _id keeps page order stable when dates are equal
+      .sort(SORTS[sort])
       .skip(skip)
       .limit(limit)
       .lean(),
@@ -71,8 +80,9 @@ router.get("/", async (req, res) => {
 // One story, with its reactions and a few others from the same country.
 router.get("/:id", async (req, res) => {
   const post = await findPublicPost(req.params.id);
-  const [reactions, related] = await Promise.all([
+  const [reactions, saved, related] = await Promise.all([
     getReactions(post._id, req.user?._id),
+    req.user ? Saved.exists({ user: req.user._id, post: post._id }) : null,
     Post.find({ country: post.country, id: { $ne: post.id } })
       .select(Post.PUBLIC_FIELDS)
       .sort({ createdAt: -1, _id: -1 })
@@ -81,7 +91,7 @@ router.get("/:id", async (req, res) => {
   ]);
   res.set("Cache-Control", "no-store"); // The response depends on who is reading
   res.json({
-    post: { ...toPublicPost(post), isMine: isOwner(req.user, post) },
+    post: { ...toPublicPost(post), isMine: isOwner(req.user, post), isSaved: Boolean(saved) },
     reactions,
     related,
   });
@@ -89,26 +99,28 @@ router.get("/:id", async (req, res) => {
 
 // Anyone can post, and it is public at once.
 // Nobody owns a guest's post, so it cannot be changed later.
-router.post("/", createLimiter, upload.single("image"), checkImageContent, async (req, res) => {
+router.post("/", createLimiter, uploadImages, checkImageContent, async (req, res) => {
   try {
     const { values, errors } = validatePost(req.body);
     if (Object.keys(errors).length) {
-      await removeUploadedFile(req);
+      await removeUploadedFiles(req);
       return res.status(400).json({ error: "Validation failed", errors });
     }
 
+    const images = getUploadedPaths(req);
     const latest = await Post.findOne().sort({ id: -1 }).select("id").lean();
     const post = await Post.create({
       ...values,
       name: req.body.name?.trim() ? values.name : req.user?.alias || "Anonymous",
       owner: req.user?._id,
       id: (latest?.id || 0) + 1,
-      image: req.file ? `/uploads/${req.file.filename}` : "",
+      image: images[0] || "",
+      images,
     });
     await invalidatePostCache(req.app.locals.redis);
     res.status(201).json({ id: post.id, title: post.title });
   } catch (error) {
-    await removeUploadedFile(req);
+    await removeUploadedFiles(req);
     throw error;
   }
 });

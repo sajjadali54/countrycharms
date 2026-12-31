@@ -3,6 +3,7 @@ const fs = require("fs");
 const multer = require("multer");
 const path = require("path");
 
+const MAX_IMAGES = 5;
 const uploadDir = process.env.UPLOAD_DIR || path.join(__dirname, "..", "uploads");
 
 // The saved extension comes from this list, never from the client's filename.
@@ -19,7 +20,7 @@ function badRequest(message) {
   return error;
 }
 
-const upload = multer({
+const uploadImages = multer({
   storage: multer.diskStorage({
     destination: uploadDir,
     filename(_req, file, callback) {
@@ -27,14 +28,14 @@ const upload = multer({
       callback(null, `${crypto.randomUUID()}${imageExtensions[file.mimetype]}`);
     },
   }),
-  limits: { fileSize: 5 * 1024 * 1024, files: 1 },
+  limits: { fileSize: 5 * 1024 * 1024, files: MAX_IMAGES },
   fileFilter(_req, file, callback) {
     if (!Object.hasOwn(imageExtensions, file.mimetype)) {
       return callback(badRequest("Only JPG, PNG, GIF, and WebP images are allowed"));
     }
     callback(null, true);
   },
-});
+}).array("images", MAX_IMAGES);
 
 // Image formats start with fixed bytes, so we can spot a file that lies about its type.
 function detectImageType(bytes) {
@@ -46,19 +47,22 @@ function detectImageType(bytes) {
   return null;
 }
 
-async function checkImageContent(req, _res, next) {
-  if (!req.file) return next();
-  let bytes;
-  const file = await fs.promises.open(req.file.path);
+async function readFirstBytes(filePath) {
+  const file = await fs.promises.open(filePath);
   try {
     const { buffer, bytesRead } = await file.read(Buffer.alloc(12), 0, 12, 0);
-    bytes = buffer.subarray(0, bytesRead);
+    return buffer.subarray(0, bytesRead);
   } finally {
     await file.close();
   }
-  if (detectImageType(bytes) !== req.file.mimetype) {
-    await removeUploadedFile(req);
-    throw badRequest("The uploaded file is not a valid image");
+}
+
+async function checkImageContent(req, _res, next) {
+  for (const file of req.files || []) {
+    if (detectImageType(await readFirstBytes(file.path)) !== file.mimetype) {
+      await removeUploadedFiles(req);
+      throw badRequest("One of the files is not a valid image");
+    }
   }
   next();
 }
@@ -71,14 +75,24 @@ async function removeFile(filePath) {
   }
 }
 
-async function removeUploadedFile(req) {
-  if (!req.file) return;
-  await removeFile(req.file.path);
+// For requests that fail after their photos were saved.
+async function removeUploadedFiles(req) {
+  await Promise.all((req.files || []).map((file) => removeFile(file.path)));
 }
+
+const getUploadedPaths = (req) => (req.files || []).map((file) => `/uploads/${file.filename}`);
 
 // Deletes the file behind a stored image path such as "/uploads/abc.png".
 async function removeStoredImage(image) {
   if (image?.startsWith("/uploads/")) await removeFile(path.join(uploadDir, path.basename(image)));
 }
 
-module.exports = { upload, uploadDir, checkImageContent, removeUploadedFile, removeStoredImage };
+module.exports = {
+  MAX_IMAGES,
+  uploadDir,
+  uploadImages,
+  checkImageContent,
+  getUploadedPaths,
+  removeUploadedFiles,
+  removeStoredImage,
+};

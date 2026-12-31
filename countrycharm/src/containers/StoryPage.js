@@ -1,20 +1,26 @@
-import React, { useEffect, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Calendar3, Clock, GeoAlt, Link45deg, Map as MapIcon, Pencil, Person } from 'react-bootstrap-icons';
+import { ArrowLeft, Calendar3, Clock, GeoAlt, Link45deg, Map as MapIcon, Pencil, Person, Star } from 'react-bootstrap-icons';
 
 import CategoryIcon from '../components/CategoryIcon';
 import Footer from '../components/Footer';
+import { Stars } from '../components/Stars';
 import TimeAgo from '../components/TimeAgo';
 import Header from '../components/header/Header';
 import PostArt from '../components/post/PostArt';
 import PostImage from '../components/post/PostImage';
 import PostsList from '../components/post/PostsList';
 import Comments from '../components/story/Comments';
+import PhotoGallery from '../components/story/PhotoGallery';
 import Reactions from '../components/story/Reactions';
+import SaveButton from '../components/story/SaveButton';
 import { fetchStory } from '../data/story';
-import { formatDateTime, formatLocation, getMapUrl, PLACE } from '../data/utils';
+import { formatDateTime, formatLocation, getImages, getMapUrl, PLACE } from '../data/utils';
 import './App.css';
 import './story.css';
+
+// The map library is downloaded only for stories that have a pin
+const LocationMap = lazy(() => import('../components/map/LocationMap'));
 
 const readingMinutes = (text) => Math.max(1, Math.round(text.trim().split(/\s+/).length / 200));
 
@@ -58,6 +64,7 @@ function CopyLinkButton() {
 function Story({ post, reactions: initialReactions, related }) {
   const [reactions, setReactions] = useState(initialReactions);
   const [disputed, setDisputed] = useState(post.disputed);
+  const images = getImages(post);
   const paragraphs = post.body.split('\n').filter((paragraph) => paragraph.trim());
 
   return (
@@ -77,6 +84,17 @@ function Story({ post, reactions: initialReactions, related }) {
         <div className="story-layout">
           <aside className="story-facts" aria-label="At a glance">
             <ul>
+              {post.rating && (
+                <li>
+                  <Star aria-hidden="true" />
+                  <span>
+                    <Stars rating={post.rating} size={18} />
+                    {typeof post.wouldReturn === 'boolean' && (
+                      <small className="d-block text-muted">{post.wouldReturn ? 'Would go again' : 'Would not go again'}</small>
+                    )}
+                  </span>
+                </li>
+              )}
               <li>
                 <GeoAlt aria-hidden="true" />
                 <span>
@@ -95,6 +113,7 @@ function Story({ post, reactions: initialReactions, related }) {
               {post.editedAt && <li><Pencil aria-hidden="true" /> <span>Edited <TimeAgo date={post.editedAt} /></span></li>}
               <li><Clock aria-hidden="true" /> {readingMinutes(post.body)} min read</li>
             </ul>
+            <SaveButton postId={post.id} initiallySaved={post.isSaved} />
             <a href={getMapUrl(post)} target="_blank" rel="noopener noreferrer" className="btn btn-quiet w-100 mb-2">
               <MapIcon size={18} aria-hidden="true" /> View on map<span className="visually-hidden"> (opens a new tab)</span>
             </a>
@@ -117,6 +136,17 @@ function Story({ post, reactions: initialReactions, related }) {
             <div className="story-text">
               {paragraphs.map((paragraph, index) => <p key={index}>{paragraph}</p>)}
             </div>
+            {images.length > 1 && <PhotoGallery images={images} title={post.title} />}
+            {post.location && (
+              <div className="story-map">
+                <Suspense fallback={null}>
+                  <LocationMap
+                    pins={[{ ...post.location, title: post.address || post.title }]}
+                    label={`Map of ${post.address || formatLocation(post)}`}
+                  />
+                </Suspense>
+              </div>
+            )}
             <Reactions
               postId={post.id}
               reactions={reactions}

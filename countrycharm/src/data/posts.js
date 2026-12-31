@@ -3,7 +3,14 @@ import { request } from "./api";
 
 export const PAGE_SIZE = 9;
 
-export const NO_FILTERS = { category: ALL, country: "", city: "", search: "" };
+// The sort order travels with the filters, but is not one: it never hides a post
+export const NO_FILTERS = { category: ALL, country: "", city: "", search: "", sort: "newest" };
+
+export const SORTS = [
+  { value: "newest", label: "Newest" },
+  { value: "trusted", label: "Most trusted" },
+  { value: "discussed", label: "Most discussed" },
+];
 
 export const fetchPosts = (filters, page, signal) => {
   const params = new URLSearchParams({ page, limit: PAGE_SIZE });

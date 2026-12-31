@@ -7,6 +7,8 @@ const DISPUTED_SHARE = 0.6;
 const toPublicPost = (post) =>
   Object.fromEntries(Post.PUBLIC_FIELDS.filter((field) => field in post).map((field) => [field, post[field]]));
 
+const getImages = ({ image, images }) => (images?.length ? images : [image].filter(Boolean));
+
 // The result includes private fields: use toPublicPost before sending it.
 async function findPublicPost(id) {
   const post = /^\d{1,15}$/.test(id)
@@ -38,4 +40,4 @@ function isDisputed({ likes, dislikes }) {
 const isOwner = (user, item, field = "owner") =>
   Boolean(user && item[field] && String(user._id) === String(item[field]));
 
-module.exports = { toPublicPost, findPublicPost, getReactions, isDisputed, isOwner };
+module.exports = { toPublicPost, getImages, findPublicPost, getReactions, isDisputed, isOwner };

@@ -4,6 +4,7 @@ const mongoose = require("mongoose");
 const { createClient } = require("redis");
 const createApp = require("./app");
 const { insertDemoDataIfEmpty } = require("./data/demo");
+const { addMissingScores } = require("./utils/scores");
 
 const port = Number(process.env.PORT) || 5000;
 
@@ -22,6 +23,7 @@ async function start() {
       console.warn("Redis unavailable; API will run without cache:", error.message);
     }
     if (process.env.DEMO_DATA === "true") await insertDemoDataIfEmpty();
+    await addMissingScores();
     createApp({ redis }).listen(port, () => {
       console.log(`Country Charm API listening on http://localhost:${port}`);
     });

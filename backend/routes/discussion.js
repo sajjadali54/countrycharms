@@ -2,11 +2,12 @@ const express = require("express");
 const { rateLimit } = require("express-rate-limit");
 const mongoose = require("mongoose");
 const Comment = require("../models/Comment");
-const Post = require("../models/Post");
 const Reaction = require("../models/Reaction");
+const Saved = require("../models/Saved");
 const { requireUser } = require("../middleware/auth");
 const { invalidatePostCache } = require("../utils/cache");
-const { findPublicPost, getReactions, isDisputed, isOwner } = require("../utils/publicPosts");
+const { findPublicPost, getReactions, isOwner } = require("../utils/publicPosts");
+const { updateScores } = require("../utils/scores");
 
 const COMMENTS_PER_PAGE = 10;
 
@@ -74,15 +75,33 @@ router.put(
     if (value) await Reaction.updateOne(key, { $set: { value } }, { upsert: true, runValidators: true });
     else await Reaction.deleteOne(key);
 
-    const reactions = await getReactions(post._id, req.user._id);
-    const disputed = isDisputed(reactions);
-    if (disputed !== Boolean(post.disputed)) {
-      await Post.updateOne({ _id: post._id }, { $set: { disputed } }, { timestamps: false });
-      await invalidatePostCache(req.app.locals.redis);
-    }
+    const [reactions, { disputed }] = await Promise.all([
+      getReactions(post._id, req.user._id),
+      updateScores(post._id),
+    ]);
+    await invalidatePostCache(req.app.locals.redis);
     res.json({ ...reactions, disputed });
   }
 );
+
+// Bookmarks, listed at /api/account/saved.
+router.put(
+  "/posts/:id/saved",
+  requireUser,
+  createLimiter(60, "Too many saved stories. Please try again later."),
+  async (req, res) => {
+    const post = await findPublicPost(req.params.id);
+    const key = { user: req.user._id, post: post._id };
+    await Saved.updateOne(key, { $setOnInsert: key }, { upsert: true });
+    res.json({ isSaved: true });
+  }
+);
+
+router.delete("/posts/:id/saved", requireUser, async (req, res) => {
+  const post = await findPublicPost(req.params.id);
+  await Saved.deleteOne({ user: req.user._id, post: post._id });
+  res.json({ isSaved: false });
+});
 
 // Newest first, each with its replies (oldest first).
 // "before" is the last comment already shown, so new comments never shift the pages.
@@ -142,6 +161,8 @@ router.post(
       name: req.user.alias,
       body,
     });
+    await updateScores(post._id);
+    await invalidatePostCache(req.app.locals.redis);
     res.status(201).json({ ...publicComment(comment, post, req.user), replies: [] });
   }
 );
@@ -174,6 +195,8 @@ router.delete("/comments/:commentId", requireUser, async (req, res) => {
       await Comment.deleteOne({ _id: comment.parent, deleted: true });
     }
   }
+  await updateScores(comment.post);
+  await invalidatePostCache(req.app.locals.redis);
   res.status(204).end();
 });
 

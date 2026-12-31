@@ -33,6 +33,11 @@ export const formatAge = (value, now = new Date()) => {
 
 export const formatLocation = ({ city, country }) => [city, country].filter(Boolean).join(", ");
 
-// Opens Google Maps with a search. This needs no API key.
-export const getMapUrl = ({ address, city, country }) =>
-  `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([address, city, country].filter(Boolean).join(", "))}`;
+// Opens Google Maps with a search, or at the exact spot the writer picked. This needs no API key.
+export const getMapUrl = ({ location, address, city, country }) =>
+  `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+    location ? `${location.lat},${location.lng}` : [address, city, country].filter(Boolean).join(", ")
+  )}`;
+
+// Older posts hold a single "image"
+export const getImages = ({ image, images }) => (images?.length ? images : [image].filter(Boolean));

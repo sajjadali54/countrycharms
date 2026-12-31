@@ -1,0 +1,29 @@
+.stars {
+  display: inline-flex;
+  flex-shrink: 0;
+  gap: 2px;
+  color: #d5cfc0;
+}
+
+.stars .filled {
+  color: #d98a1f;
+}
+
+.star-input {
+  position: relative;
+  gap: 0.35rem;
+}
+
+.star-input label {
+  padding: 0.15rem;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.star-input label:hover {
+  background: var(--cc-green-soft);
+}
+
+.star-input label:focus-within {
+  outline: 3px solid var(--cc-gold);
+}

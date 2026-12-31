@@ -16,6 +16,7 @@ import reportWebVitals from "./reportWebVitals";
 // Each of these pages is downloaded only when someone opens it
 const StoryPage = lazy(() => import("./containers/StoryPage"));
 const SharePage = lazy(() => import("./containers/SharePage"));
+const SavedPage = lazy(() => import("./containers/SavedPage"));
 const LoginPage = lazy(() => import("./containers/LoginPage"));
 const AccountPage = lazy(() => import("./containers/AccountPage"));
 
@@ -34,6 +35,7 @@ root.render(
             <Route path="/share" element={<SharePage key="new" />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/account" element={<AccountPage />} />
+            <Route path="/saved" element={<SavedPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Suspense>

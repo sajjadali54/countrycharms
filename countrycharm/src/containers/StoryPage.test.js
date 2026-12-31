@@ -2,7 +2,9 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { AuthContext } from '../components/AuthContext';
 import StoryPage from './StoryPage';
 
-const post = { id: 1, title: 'A quiet valley', body: 'First.\nSecond.', category: 'Place', country: 'India', city: 'Agra', address: 'Mehtab Bagh', name: 'Sam', image: '', disputed: false, createdAt: '2025-01-01' };
+jest.mock('../components/map/LocationMap', () => ({ label }) => <p>{label}</p>);
+
+const post = { id: 1, title: 'A quiet valley', body: 'First.\nSecond.', category: 'Place', country: 'India', city: 'Agra', address: 'Mehtab Bagh', name: 'Sam', image: '/uploads/a.png', images: ['/uploads/a.png', '/uploads/b.png'], rating: 4, wouldReturn: false, location: { lat: 27.18, lng: 78.04 }, disputed: false, createdAt: '2025-01-01' };
 const comment = (id, body) => ({ id, name: 'Asha', body, createdAt: '2025-01-02', isAuthor: false, isMine: false, isEdited: false, isDeleted: false, replies: [] });
 const reply = (data, status = 200) => ({ ok: status < 400, status, json: async () => data });
 
@@ -12,6 +14,7 @@ const renderAs = (user) =>
 beforeEach(() => {
   window.scrollTo = jest.fn();
   global.fetch = jest.fn(async (url, { method, body }) => {
+    if (url.endsWith('/saved')) return reply({ isSaved: method === 'PUT' });
     if (url.endsWith('/reaction')) {
       const { value } = JSON.parse(body);
       return value === 'dislike'
@@ -38,9 +41,20 @@ test('guests can read everything but must log in to take part', async () => {
   expect(screen.getByRole('link', { name: 'Nearby lake' }).getAttribute('href')).toBe('/posts/2');
   expect(screen.getByRole('button', { name: /^Accurate/ }).disabled).toBe(true);
   screen.getByText('Log in to have your say');
-  expect(screen.getByRole('link', { name: /View on map/ }).href).toContain('query=Mehtab%20Bagh%2C%20Agra%2C%20India');
+  expect(screen.getByRole('link', { name: /View on map/ }).href).toContain('query=27.18%2C78.04');
   expect(screen.queryByLabelText('Add a comment')).toBeNull();
   expect(screen.queryByText('Reply')).toBeNull();
+});
+
+test('shows the rating, map and photos, and members can save it', async () => {
+  renderAs({ alias: 'Traveler-1' });
+  await screen.findByText('Would not go again');
+  await screen.findByText('Map of Mehtab Bagh');
+  fireEvent.click(screen.getByLabelText('Enlarge photo 2 of 2'));
+  expect((await screen.findByAltText('Photo 2 of 2')).src).toBe('http://localhost:5000/uploads/b.png');
+  fireEvent.click(screen.getByText('Save for later'));
+  fireEvent.click(await screen.findByText('Saved'));
+  await screen.findByText('Save for later');
 });
 
 test('members can react, and see when a story becomes disputed', async () => {

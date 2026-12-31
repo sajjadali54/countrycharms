@@ -5,6 +5,7 @@ const Reaction = require("../models/Reaction");
 const User = require("../models/User");
 const { hashPassword } = require("../utils/password");
 const { isDisputed } = require("../utils/publicPosts");
+const { getTrustScore } = require("../utils/scores");
 const stories = require("./demoStories");
 
 // Published in the README on purpose, so only ever use these on your own computer.
@@ -50,6 +51,8 @@ async function insertDemoData() {
       name: author.alias,
       owner: author._id,
       disputed: isDisputed({ likes, dislikes }),
+      trustScore: getTrustScore({ likes, dislikes }),
+      commentCount: thread.reduce((total, [, , replies = []]) => total + 1 + replies.length, 0),
       createdAt,
       updatedAt: createdAt,
     });

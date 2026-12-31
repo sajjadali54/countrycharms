@@ -1,0 +1,50 @@
+.location-map {
+  height: 260px;
+  border: 1px solid var(--cc-line);
+  border-radius: 14px;
+  isolation: isolate; /* Keeps the map's own layers below the sticky header */
+}
+
+.map-pin path {
+  fill: var(--cc-accent);
+  stroke: #fff;
+  stroke-width: 1.5;
+}
+
+.map-pin circle {
+  fill: #fff;
+}
+
+.place-options {
+  margin: 0.5rem 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--cc-line);
+  border-radius: 12px;
+  list-style: none;
+}
+
+.place-options li + li {
+  border-top: 1px solid var(--cc-line);
+}
+
+.place-options button {
+  display: block;
+  width: 100%;
+  padding: 0.65rem 1rem;
+  border: 0;
+  background: var(--cc-surface);
+  color: var(--cc-ink);
+  text-align: left;
+}
+
+.place-options button:hover,
+.place-options button:focus-visible {
+  outline-offset: -3px;
+  background: var(--cc-green-soft);
+}
+
+.place-options small {
+  display: block;
+  color: var(--cc-muted);
+}

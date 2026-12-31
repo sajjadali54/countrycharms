@@ -4,7 +4,7 @@ import { Sliders } from "react-bootstrap-icons";
 
 import ErrorBoundry from "../components/ErrorBoundry";
 import Pagination from "../components/pagination";
-import { fetchPosts, NO_FILTERS, PAGE_SIZE, readParams, writeParams } from "./../data/posts";
+import { fetchPosts, NO_FILTERS, PAGE_SIZE, SORTS, readParams, writeParams } from "./../data/posts";
 import { ALL, FOOD, HOTEL, PLACE } from "../data/utils";
 import Footer from "../components/Footer";
 import Header from "../components/header/Header";
@@ -117,7 +117,7 @@ class App extends Component {
   renderSummary() {
     const { filters, count, currentPage, loading, error } = this.state;
     const active = Object.entries(filters).filter(
-      ([name, value]) => name !== 'category' && value !== NO_FILTERS[name]
+      ([name, value]) => !['category', 'sort'].includes(name) && value !== NO_FILTERS[name]
     );
     const first = (currentPage - 1) * PAGE_SIZE + 1;
     const last = Math.min(currentPage * PAGE_SIZE, count);
@@ -135,8 +135,22 @@ class App extends Component {
           </button>
         </div>
         <div className="results-summary">
-          <h2>{HEADINGS[filters.category]}</h2>
-          <span className="text-muted" aria-live="polite">
+          <h2>
+            {filters.category === ALL && filters.sort !== NO_FILTERS.sort
+              ? `${SORTS.find(({ value }) => value === filters.sort)?.label || "All"} stories`
+              : HEADINGS[filters.category]}
+          </h2>
+          <label className="results-sort">
+            Sort by
+            <select
+              className="form-select form-select-sm"
+              value={filters.sort}
+              onChange={(e) => this.showPosts({ ...filters, sort: e.target.value }, 1)}
+            >
+              {SORTS.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
+            </select>
+          </label>
+          <span className="results-count text-muted" aria-live="polite">
             {loading && 'Loading...'}
             {!loading && !error && (count ? `Showing ${first}–${last} of ${count} posts` : 'No posts found')}
           </span>
@@ -154,7 +168,7 @@ class App extends Component {
                 {value} <span aria-hidden="true">×</span>
               </button>
             ))}
-            <button type="button" className="btn btn-link btn-sm" onClick={() => this.showPosts(NO_FILTERS, 1)}>
+            <button type="button" className="btn btn-link btn-sm" onClick={() => this.showPosts({ ...NO_FILTERS, sort: filters.sort }, 1)}>
               Clear all
             </button>
           </div>

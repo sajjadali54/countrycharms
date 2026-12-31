@@ -2,18 +2,34 @@ import React, { Component } from 'react';
 
 import { Button, Form, Row, Col, Alert } from 'react-bootstrap';
 
-import { CloudUpload, GeoAlt, Globe, Map as MapIcon, Person, Send, TextLeft, Upload } from 'react-bootstrap-icons';
+import { CloudUpload, GeoAlt, Globe, Person, Send, TextLeft, Upload, XLg } from 'react-bootstrap-icons';
 
 import CategoryIcon from '../components/CategoryIcon';
 import LoginLink from '../components/LoginLink';
+import { StarInput } from '../components/Stars';
+import AddressField from '../components/map/AddressField';
 import { getImageUrl } from '../data/api';
 import { countries, placeData } from '../data/Countries';
-import { getMapUrl } from '../data/utils';
+import { getImages } from '../data/utils';
 
 import './addpost.css';
 
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
+const MAX_IMAGES = 5;
+
+const EMPTY_FORM = {
+  category: 'Place',
+  country: 'Pakistan',
+  city: '',
+  address: '',
+  location: null, // { lat, lng } when a spot on the map was picked
+  rating: null,
+  wouldReturn: null, // true, false, or null for no answer
+  title: '',
+  name: '',
+  desc: ''
+};
 
 // The form that shares a new post, or edits an existing one when it gets a "post" prop
 class AddPost extends Component {
@@ -25,76 +41,90 @@ class AddPost extends Component {
     // Start from the empty state, then add the post being edited or any saved draft
     const { post } = props;
     const saved = post
-      ? { category: post.category, country: post.country, city: post.city, address: post.address || '', title: post.title, name: post.name, desc: post.body }
+      ? {
+          category: post.category,
+          country: post.country,
+          city: post.city,
+          address: post.address || '',
+          location: post.location || null,
+          rating: post.rating || null,
+          wouldReturn: post.wouldReturn ?? null,
+          title: post.title,
+          name: post.name,
+          desc: post.body
+        }
       : JSON.parse(sessionStorage.getItem('addPostDraft'));
     this.state = {
-      category: 'Place',
-      country: 'Pakistan',
-      city: '',
-      address: '',
-      title: '',
-      name: '',
-      desc: '',
+      ...EMPTY_FORM,
       ...saved,
-      image: null,
-      previewUrl: post?.image ? getImageUrl(post.image) : null,
+      // Photos already on the server have a "path"; newly chosen ones have a "file"
+      photos: post ? getImages(post).map((path) => ({ path, url: getImageUrl(path) })) : [],
       errors: {},
       isSubmitting: false
     };
   }
 
   componentWillUnmount() {
-    if (this.state.previewUrl) URL.revokeObjectURL(this.state.previewUrl);
+    this.state.photos.forEach(this.releasePreview);
   }
+
+  // Previews of new photos use memory until they are released
+  releasePreview = ({ file, url }) => {
+    if (file) URL.revokeObjectURL(url);
+  };
 
   handleInputChange = (e) => {
     const { name, value } = e.target;
-    
-    let newState = {
-      ...this.state,
-      [name]: value,
-      errors: { ...this.state.errors, [name]: null }
-    };
-
+    const changes = { [name]: value };
     // The old city and address are in the previous country
-    if (name === 'country') {
-      newState.city = '';
-      newState.address = '';
-    }
+    if (name === 'country') Object.assign(changes, { city: '', address: '', location: null });
+    // A pin for the old address would mislead people
+    if (name === 'address') changes.location = null;
+    this.change(changes);
+  };
 
-    this.setState(newState, () => {
+  // A place from the map suggestions
+  handlePick = ({ address, city, country, location }) => this.change({
+    address: address.slice(0, 160),
+    location,
+    ...(city ? { city: city.slice(0, 80) } : {}),
+    ...(countries.includes(country) ? { country } : {})
+  });
+
+  change = (changes) => {
+    const fixed = Object.fromEntries(Object.keys(changes).map((name) => [name, null]));
+    this.setState(({ errors }) => ({ ...changes, errors: { ...errors, ...fixed } }), () => {
       if (this.props.post) return; // Edits are not drafts
-      // Save to sessionStorage
-      const { errors, isSubmitting, image, previewUrl, ...draft } = this.state;
+      const { errors, isSubmitting, photos, ...draft } = this.state;
       sessionStorage.setItem('addPostDraft', JSON.stringify(draft));
     });
   };
 
+  // Keeps the photos that are fine and explains what is wrong with the others
   handleImageChange = (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    if (!IMAGE_TYPES.includes(file.type)) {
-      this.setImage(null, 'Please choose a JPG, PNG, GIF or WebP image');
-    } else if (file.size > MAX_IMAGE_SIZE) {
-      this.setImage(null, 'Image must be 5MB or smaller');
-    } else {
-      this.setImage(file);
+    let error = null;
+    const added = [];
+    for (const file of e.target.files) {
+      if (!IMAGE_TYPES.includes(file.type)) error = 'Please choose a JPG, PNG, GIF or WebP image';
+      else if (file.size > MAX_IMAGE_SIZE) error = 'Each image must be 5MB or smaller';
+      else if (this.state.photos.length + added.length >= MAX_IMAGES) error = `You can add up to ${MAX_IMAGES} photos`;
+      else added.push({ file, url: URL.createObjectURL(file) });
     }
+    if (this.imageInput.current) this.imageInput.current.value = ''; // So the same file can be chosen again
+    this.setState(({ photos, errors }) => ({ photos: [...photos, ...added], errors: { ...errors, images: error } }));
   };
 
-  setImage = (image, error = null) => {
-    if (this.state.previewUrl) URL.revokeObjectURL(this.state.previewUrl);
-    if (!image && this.imageInput.current) this.imageInput.current.value = '';
-    this.setState(({ errors }) => ({
-      image,
-      previewUrl: image ? URL.createObjectURL(image) : null,
-      errors: { ...errors, image: error }
+  removePhoto = (photo) => {
+    this.releasePreview(photo);
+    this.setState(({ photos, errors }) => ({
+      photos: photos.filter((other) => other !== photo),
+      errors: { ...errors, images: null }
     }));
   };
 
   validateForm = () => {
     const errors = {};
-    const { title, desc, category } = this.state;
+    const { title, desc, category, rating } = this.state;
 
     if (!title.trim()) {
       errors.title = 'Title is required';
@@ -106,6 +136,10 @@ class AddPost extends Component {
       errors.desc = 'Description is required';
     } else if (desc.trim().length < 50) {
       errors.desc = 'Description must be at least 50 characters';
+    }
+
+    if (!rating) {
+      errors.rating = 'Please choose 1 to 5 stars';
     }
 
     if (!category) {
@@ -134,13 +168,19 @@ class AddPost extends Component {
     postData.append('country', this.state.country);
     postData.append('city', this.state.city);
     postData.append('address', this.state.address);
+    if (this.state.location) {
+      postData.append('lat', this.state.location.lat);
+      postData.append('lng', this.state.location.lng);
+    }
+    postData.append('rating', this.state.rating);
+    if (this.state.wouldReturn !== null) postData.append('wouldReturn', this.state.wouldReturn);
     postData.append('title', this.state.title);
     postData.append('name', this.state.name); // The API fills in an alias when this is empty
     postData.append('body', this.state.desc);
-    if (this.state.image instanceof File) {
-      postData.append('image', this.state.image);
-    } else if (this.props.post?.image && !this.state.previewUrl) {
-      postData.append('removeImage', 'true');
+    const { photos } = this.state;
+    photos.filter(({ file }) => file).forEach(({ file }) => postData.append('images', file));
+    if (this.props.post) {
+      postData.append('keepImages', JSON.stringify(photos.filter(({ path }) => path).map(({ path }) => path)));
     }
 
     try {
@@ -160,29 +200,14 @@ class AddPost extends Component {
   };
 
   clearForm = () => {
-    if (this.state.previewUrl) URL.revokeObjectURL(this.state.previewUrl);
-    if (this.imageInput.current) this.imageInput.current.value = '';
-    const emptyState = {
-      category: 'Place',
-      country: 'Pakistan',
-      city: '',
-      address: '',
-      title: '',
-      name: '',
-      desc: '',
-      image: null,
-      previewUrl: null,
-      errors: {},
-      isSubmitting: false
-    };
-    
-    this.setState(emptyState);
+    this.state.photos.forEach(this.releasePreview);
+    this.setState({ ...EMPTY_FORM, photos: [], errors: {}, isSubmitting: false });
     sessionStorage.removeItem('addPostDraft');
   };
 
   render() {
     const { post, user, isGuest, onCancel } = this.props;
-    const { category, country, city, address, title, name, desc, errors, isSubmitting, previewUrl } = this.state;
+    const { category, country, city, address, location, rating, wouldReturn, title, name, desc, photos, errors, isSubmitting } = this.state;
 
     return (
       <div className="panel">
@@ -266,29 +291,17 @@ class AddPost extends Component {
                 </Form.Group>
               </Col>
               <Col xs={12}>
-                <Form.Group controlId="postAddress">
-                  <Form.Label className="d-flex align-items-center gap-2">
-                    <MapIcon size={16} />
-                    Address or Place Name (Optional)
-                  </Form.Label>
-                  <Form.Control
-                    name="address"
-                    value={address}
-                    onChange={this.handleInputChange}
-                    placeholder="A street, landmark, hotel or restaurant"
-                    maxLength={160}
-                    isInvalid={!!errors.address}
-                  />
-                  <Form.Control.Feedback type="invalid">{errors.address}</Form.Control.Feedback>
-                  <Form.Text>
-                    Readers get a map link.{' '}
-                    {address.trim() && (
-                      <a href={getMapUrl({ address: address.trim(), city, country })} target="_blank" rel="noopener noreferrer">
-                        Check it on the map
-                      </a>
-                    )}
-                  </Form.Text>
-                </Form.Group>
+                <AddressField
+                  address={address}
+                  city={city}
+                  country={country}
+                  location={location}
+                  error={errors.address}
+                  onChange={this.handleInputChange}
+                  onPick={this.handlePick}
+                  onMove={(moved) => this.change({ location: moved })}
+                  onRemovePin={() => this.change({ location: null })}
+                />
               </Col>
             </Row>
           </div>
@@ -339,35 +352,61 @@ class AddPost extends Component {
             <Form.Group className="mb-3" controlId="postImage">
               <Form.Label className="d-flex align-items-center gap-2">
                 <Upload size={16} />
-                Add a Photo (Optional)
+                Add Photos (Optional)
               </Form.Label>
-              <div className={`image-upload ${previewUrl ? 'has-image' : ''}`}>
-                {previewUrl ? (
-                  <img src={previewUrl} alt="Your selected upload" className="image-preview" />
-                ) : (
-                  <>
-                    <CloudUpload size={32} aria-hidden="true" />
-                    <strong>Drop a photo here, or click to choose</strong>
-                  </>
-                )}
-                <small>{previewUrl ? 'Click or drop another photo to replace it' : 'JPG, PNG, GIF or WebP, up to 5MB'}</small>
-                {/* Invisible but covers the whole box, so clicking and dropping both work */}
-                <input
-                  id="postImage"
-                  type="file"
-                  name="image"
-                  ref={this.imageInput}
-                  onChange={this.handleImageChange}
-                  accept={IMAGE_TYPES.join(',')}
-                />
-              </div>
-              {previewUrl && (
-                <Button variant="link" size="sm" className="px-0" onClick={() => this.setImage(null)}>
-                  Remove photo
-                </Button>
+              {photos.length > 0 && (
+                <ul className="photo-list">
+                  {photos.map((photo, index) => (
+                    <li key={photo.url}>
+                      <img src={photo.url} alt={`Chosen upload ${index + 1}`} />
+                      {index === 0 && <span>Cover</span>}
+                      <button type="button" onClick={() => this.removePhoto(photo)} aria-label={`Remove photo ${index + 1}`}>
+                        <XLg size={14} aria-hidden="true" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
               )}
-              {errors.image && <div className="text-danger small mt-1">{errors.image}</div>}
+              {photos.length < MAX_IMAGES && (
+                <div className="image-upload">
+                  <CloudUpload size={32} aria-hidden="true" />
+                  <strong>Drop photos here, or click to choose</strong>
+                  <small>Up to {MAX_IMAGES} photos. JPG, PNG, GIF or WebP, 5MB each</small>
+                  {/* Invisible but covers the whole box, so clicking and dropping both work */}
+                  <input
+                    id="postImage"
+                    type="file"
+                    multiple
+                    ref={this.imageInput}
+                    onChange={this.handleImageChange}
+                    accept={IMAGE_TYPES.join(',')}
+                  />
+                </div>
+              )}
+              {errors.images && <div className="text-danger small mt-1">{errors.images}</div>}
             </Form.Group>
+          </div>
+
+          {/* Rating */}
+          <div className="form-section">
+            <h2 className="form-section-title">Your Verdict</h2>
+            <StarInput value={rating} onChange={(stars) => this.change({ rating: stars })} error={errors.rating} />
+
+            <fieldset className="mb-3">
+              <legend className="form-label fs-6">Would You Go Again? (Optional)</legend>
+              <div className="d-flex gap-2">
+                {[[true, 'Yes'], [false, 'No']].map(([answer, label]) => (
+                  <Button
+                    key={label}
+                    variant={wouldReturn === answer ? 'primary' : 'quiet'}
+                    aria-pressed={wouldReturn === answer}
+                    onClick={() => this.change({ wouldReturn: wouldReturn === answer ? null : answer })}
+                  >
+                    {label}
+                  </Button>
+                ))}
+              </div>
+            </fieldset>
           </div>
 
           {/* Author Information */}

@@ -102,7 +102,7 @@ function SearchPost({ trigger, filters, onSearchClick, onClose }) {
       </Modal.Body>
 
       <Modal.Footer className="justify-content-between">
-        <Button variant="quiet" onClick={() => setFormData(NO_FILTERS)}>Reset</Button>
+        <Button variant="quiet" onClick={() => setFormData({ ...NO_FILTERS, sort: filters.sort })}>Reset</Button>
         <Button type="submit" form="searchForm">Show posts</Button>
       </Modal.Footer>
     </Modal>
