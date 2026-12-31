@@ -1,15 +1,11 @@
 import { Component, createRef } from "react";
-import { useLocation, useNavigationType, useSearchParams } from "react-router-dom";
+import { useNavigationType, useSearchParams } from "react-router-dom";
 import { Sliders } from "react-bootstrap-icons";
-
-import { ToastContainer, toast } from 'react-toastify';
-import 'react-toastify/dist/ReactToastify.css';
 
 import ErrorBoundry from "../components/ErrorBoundry";
 import Pagination from "../components/pagination";
-import { addPost, fetchPosts, NO_FILTERS, PAGE_SIZE, readParams, writeParams } from "./../data/posts";
+import { fetchPosts, NO_FILTERS, PAGE_SIZE, readParams, writeParams } from "./../data/posts";
 import { ALL, FOOD, HOTEL, PLACE } from "../data/utils";
-import { useAuth } from "../components/AuthContext";
 import Footer from "../components/Footer";
 import Header from "../components/header/Header";
 import Hero from "../components/hero/Hero";
@@ -18,7 +14,6 @@ import PostArt from "../components/post/PostArt";
 import PostsList from "../components/post/PostsList";
 import PostsSkeleton from "../components/post/PostsSkeleton";
 
-import AddPost from "./AddPost";
 import "./App.css";
 import SearchPost from "./SearchPost";
 
@@ -44,7 +39,6 @@ class App extends Component {
     filters: NO_FILTERS,
     currentPage: 1,
     showSearch: false,
-    showAddPost: this.props.openShareForm,
     loading: true,
     error: null,
   };
@@ -93,17 +87,7 @@ class App extends Component {
   };
 
   handleShowSearch = () => {
-    this.setState(prevState => ({
-      showSearch: !prevState.showSearch,
-      showAddPost: false,
-    }));
-  };
-
-  handleAddPost = () => {
-    this.setState(prevState => ({
-      showSearch: false,
-      showAddPost: !prevState.showAddPost,
-    }));
+    this.setState(({ showSearch }) => ({ showSearch: !showSearch }));
   };
 
   // Changing category keeps the keyword and location
@@ -121,18 +105,6 @@ class App extends Component {
     const filters = { ...this.state.filters, [name]: NO_FILTERS[name] };
     if (name === 'country') filters.city = '';
     this.showPosts(filters, 1);
-  };
-
-  // Errors go back to the Add Post form, which shows them next to the fields
-  handleAdd = async (postData) => {
-    await addPost(postData);
-    this.setState({ showAddPost: false });
-    // Show the newest posts first, where the new one now is
-    if (this.props.params.toString()) this.showPosts(NO_FILTERS, 1);
-    else this.loadPosts(NO_FILTERS, 1);
-    toast.success(this.props.user
-      ? 'Your story is live! Change it any time under "My posts".'
-      : 'Your story is live! Thank you for sharing.');
   };
 
   handlePageChange = (page) => {
@@ -247,14 +219,13 @@ class App extends Component {
   }
 
   render() {
-    const { showSearch, showAddPost, filters } = this.state;
+    const { showSearch, filters } = this.state;
 
     return (
       <div className="app-container">
         <a href="#results" className="skip-link">Skip to posts</a>
-        <ToastContainer position="top-right" autoClose={3000} newestOnTop theme="light" />
 
-        <Header onSharePost={this.handleAddPost} />
+        <Header />
 
         <main className="flex-grow-1">
           <Hero
@@ -268,12 +239,6 @@ class App extends Component {
             </ErrorBoundry>
           </section>
 
-          <AddPost
-            trigger={showAddPost}
-            user={this.props.user}
-            addButtonClick={this.handleAdd}
-            onClose={this.handleAddPost}
-          />
           <SearchPost
             trigger={showSearch}
             filters={filters}
@@ -282,7 +247,7 @@ class App extends Component {
           />
         </main>
 
-        <Footer onSharePost={this.handleAddPost} />
+        <Footer />
       </div>
     );
   }
@@ -292,9 +257,7 @@ class App extends Component {
 function AppPage() {
   const [params, setParams] = useSearchParams();
   const isBack = useNavigationType() === "POP";
-  const openShareForm = Boolean(useLocation().state?.share);
-  const { user } = useAuth();
-  return <App user={user} params={params} setParams={setParams} isBack={isBack} openShareForm={openShareForm} />;
+  return <App params={params} setParams={setParams} isBack={isBack} />;
 }
 
 export default AppPage;

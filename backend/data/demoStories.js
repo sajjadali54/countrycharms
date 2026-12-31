@@ -9,13 +9,13 @@ module.exports = [
   },
   {
     title: "A slow evening on Lahore's old food street",
-    category: "Food", country: "Pakistan", city: "Lahore", votes: [9, 2], tags: ["street food", "dinner"],
+    category: "Food", country: "Pakistan", city: "Lahore", address: "Fort Road Food Street, near Badshahi Mosque", votes: [9, 2], tags: ["street food", "dinner"],
     body: "Come hungry and come late. The tables fill up after nine, when the old houses are lit and the mosque glows at the end of the street.\nWe shared chicken karahi, two kinds of kebab and far too much naan. The karahi is cooked to order, so expect to wait half an hour. It is worth it.\nThe rooftop restaurants charge more for the view. Have a drink up there, then eat at street level where the food is better.",
     comments: [["Traveler-5512", "The advice about eating downstairs is spot on."]],
   },
   {
     title: "Karachi's beach at dusk: camels, kites and roasted corn",
-    category: "Place", country: "Pakistan", city: "Karachi", votes: [6, 3], tags: ["beach", "family"],
+    category: "Place", country: "Pakistan", city: "Karachi", address: "Sea View Beach, Clifton", votes: [6, 3], tags: ["beach", "family"],
     body: "This is not a beach for swimming. It is a beach for watching a whole city relax at once.\nFamilies spread out on mats, children argue over kites and someone is always selling corn rubbed with lime and chilli. Agree on the price of a camel ride before you climb up.\nWeekday evenings are calmer. On Sundays the traffic home can take longer than the visit.",
     comments: [],
   },
@@ -27,13 +27,13 @@ module.exports = [
   },
   {
     title: "The Taj Mahal is better from across the river",
-    category: "Place", country: "India", city: "Agra", votes: [14, 2], tags: ["sunset", "history"],
+    category: "Place", country: "India", city: "Agra", address: "Mehtab Bagh", votes: [14, 2], tags: ["sunset", "history"],
     body: "Go inside in the early morning, of course. Then come back in the evening and cross to the garden on the opposite bank.\nThere are no queues for photographs here, only grass, a few birds and the whole building turning pink, then gold, then grey.\nCheck the closing time when you buy your ticket and carry some water. The walk back to the road is short but there is little shade.",
     comments: [["Traveler-1190", "Did both on the same day and this was the part I remember.", [["*", "Same here. It feels like a different building."]]]],
   },
   {
     title: "Breakfast in Old Delhi, one lane at a time",
-    category: "Food", country: "India", city: "Delhi", votes: [10, 1], tags: ["breakfast", "street food"],
+    category: "Food", country: "India", city: "Delhi", address: "Chandni Chowk", votes: [10, 1], tags: ["breakfast", "street food"],
     body: "Start before nine, while the shutters are still going up and there is room to walk. Follow the smell of frying bread.\nWe had stuffed parathas with pickle, then bedmi puri, then jalebi straight from the pan. Three stops, three shops that each cook one thing and have done so for decades.\nCarry small notes and hand sanitiser, and leave space for tea. The lanes are narrow, so keep to the left and let the carts win.",
     comments: [["Traveler-6675", "Three breakfasts is the correct number of breakfasts."]],
   },
@@ -69,19 +69,19 @@ module.exports = [
   },
   {
     title: "Getting properly lost in the medina of Fes",
-    category: "Place", country: "Morocco", city: "Fes", votes: [9, 2], tags: ["market", "history"],
+    category: "Place", country: "Morocco", city: "Fes", address: "Fes el-Bali", votes: [9, 2], tags: ["market", "history"],
     body: "You will get lost. The trick is to decide that this is the plan.\nDownhill leads towards the river and uphill leads back to the main gate, which is all the navigation you need. In between there are coppersmiths, carved doors and donkeys with right of way.\nIf someone offers to guide you, agree on a price first or say no kindly and keep walking. Both work.",
     comments: [["Traveler-8126", "The uphill and downhill rule saved us twice."]],
   },
   {
     title: "Mint tea and tagine on a Marrakesh rooftop",
-    category: "Food", country: "Morocco", city: "Marrakesh", votes: [7, 2], tags: ["rooftop", "dinner"],
+    category: "Food", country: "Morocco", city: "Marrakesh", address: "Jemaa el-Fnaa", votes: [7, 2], tags: ["rooftop", "dinner"],
     body: "Four floors up, the noise of the square becomes music. We came for one mint tea and stayed for dinner.\nThe lamb tagine with prunes was the best thing we ate all week, sweet and salty and falling off the bone. The vegetable couscous was generous enough for two.\nArrive an hour before sunset for a table at the edge.",
     comments: [],
   },
   {
     title: "Kyoto before eight in the morning",
-    category: "Place", country: "Japan", city: "Kyoto", votes: [13, 0], tags: ["temples", "early start"],
+    category: "Place", country: "Japan", city: "Kyoto", address: "Higashiyama", votes: [13, 0], tags: ["temples", "early start"],
     body: "By ten o'clock the famous lanes are shoulder to shoulder. At half past six they belong to delivery bicycles and cats.\nWe walked uphill past closed teahouses, heard a temple bell and met perhaps five people. The light through the wooden lattices is worth the early start on its own.\nSome streets are private, so follow the signs about photographs. Have breakfast at a neighbourhood coffee shop afterwards.",
     comments: [["Traveler-3096", "Did this on my last morning and wished I had done it every day."]],
   },
@@ -105,7 +105,7 @@ module.exports = [
   },
   {
     title: "A ferry, a simit and the best cheap lunch in Istanbul",
-    category: "Food", country: "Türkiye", city: "Istanbul", votes: [11, 2], tags: ["ferry", "budget"],
+    category: "Food", country: "Türkiye", city: "Istanbul", address: "Kadıköy Market", votes: [11, 2], tags: ["ferry", "budget"],
     body: "Buy a sesame simit from a cart, take the ordinary commuter ferry and sit outside on the left. That is the starter and the sightseeing.\nOn the other side, walk into the market streets and look for a place with a short menu and a queue of office workers. We had lentil soup, grilled fish in bread and pickles.\nThe gulls will ask for your simit. They are very persuasive.",
     comments: [],
   },

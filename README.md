@@ -11,6 +11,7 @@ Built with React, Express, MongoDB and Redis. The whole project runs on your com
 You only need [Docker Desktop](https://www.docker.com/products/docker-desktop/). There is no need to install Node.js, MongoDB or Redis.
 
 ```
+docker compose down -v
 docker compose up --build
 ```
 
@@ -34,12 +35,13 @@ These accounts exist only in your own local copy.
 1. Search for "tea", filter by country, then share the page address: the filters are part of it.
 2. Open the "Lake view" hotel in Agra, which readers have marked as disputed.
 3. Log in as the member. React to a story, reply to a comment, then edit or delete your own.
-4. Share a post. It is public at once, and you can change it under **My posts**.
+4. Share an experience with an address, then open it on the map. It is public at once, and you can change it under **My posts**.
 5. Log in as the second member to see that you cannot change other people's content.
 
 ## Features
 
 - **Stories:** search, filters, photo uploads and a shareable page for each story
+- **Locations:** any country, city and address, with a Google Maps link (no API key needed)
 - **Reactions:** members vote on whether a review is accurate; doubtful reviews are labelled "Disputed by readers", never removed
 - **Comments:** one level of replies and author badges; edit or delete your own at any time
 - **Accounts:** public nicknames, private emails, and edit or delete for your own posts

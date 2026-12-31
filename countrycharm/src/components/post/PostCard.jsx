@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom';
 import { GeoAlt } from 'react-bootstrap-icons';
 import CategoryIcon from '../CategoryIcon';
 import PostImage from './PostImage';
-import { formatDate, formatLocation } from '../../data/utils';
+import TimeAgo from '../TimeAgo';
+import { formatLocation } from '../../data/utils';
 
 function PostCard({ post, fromList = false }) {
   return (
@@ -29,7 +30,7 @@ function PostCard({ post, fromList = false }) {
         <p className="post-card-text">{post.body}</p>
         <p className="post-card-meta">
           <span className="text-truncate">{post.name}</span>
-          <time dateTime={post.createdAt}>{formatDate(post.createdAt)}</time>
+          <TimeAgo date={post.createdAt} />
         </p>
       </div>
     </article>

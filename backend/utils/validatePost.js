@@ -10,6 +10,7 @@ function validatePost(input = {}) {
     category: text("category"),
     country: text("country"),
     city: text("city"),
+    address: text("address"),
     name: text("name") || "Anonymous",
     tags: Array.isArray(input.tags)
       ? input.tags.filter((tag) => typeof tag === "string").slice(0, 10).map((tag) => tag.slice(0, 30))
@@ -25,6 +26,7 @@ function validatePost(input = {}) {
   if (!values.country) errors.country = "Country is required";
   else if (values.country.length > 80) errors.country = "Country is too long";
   if (values.city.length > 80) errors.city = "City is too long";
+  if (values.address.length > 160) errors.address = "Address must be 160 characters or fewer";
   if (values.name.length > 80) errors.name = "Name must be 80 characters or fewer";
   return { values, errors };
 }

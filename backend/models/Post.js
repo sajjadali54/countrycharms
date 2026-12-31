@@ -10,6 +10,7 @@ const PUBLIC_FIELDS = [
   "category",
   "country",
   "city",
+  "address",
   "name",
   "image",
   "tags",
@@ -30,6 +31,8 @@ const postSchema = new mongoose.Schema(
     },
     country: { type: String, required: true, trim: true, maxlength: 80 },
     city: { type: String, trim: true, default: "", maxlength: 80 },
+    // A street, landmark or business name. Readers get a map link made from it.
+    address: { type: String, trim: true, default: "", maxlength: 160 },
     name: { type: String, trim: true, default: "Anonymous", maxlength: 80 },
     image: { type: String, default: "" },
     tags: [{ type: String, trim: true }],

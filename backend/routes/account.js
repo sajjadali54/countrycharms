@@ -43,8 +43,8 @@ router.put("/posts/:id", upload.single("image"), checkImageContent, async (req, 
     }
 
     const oldImage = post.image;
-    const { title, body, category, country, city } = values;
-    post.set({ title, body, category, country, city, editedAt: new Date() });
+    const { title, body, category, country, city, address } = values;
+    post.set({ title, body, category, country, city, address, editedAt: new Date() });
     post.name = req.body.name?.trim() ? values.name : req.user.alias;
     if (req.file) post.image = `/uploads/${req.file.filename}`;
     else if (req.body.removeImage === "true") post.image = "";

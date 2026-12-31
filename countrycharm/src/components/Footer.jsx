@@ -1,7 +1,7 @@
 import React from 'react';
 import ShareButton from './ShareButton';
 
-function Footer({ onSharePost }) {
+function Footer() {
   return (
     <footer className="app-footer">
       <div className="container">
@@ -9,7 +9,7 @@ function Footer({ onSharePost }) {
           <p className="footer-title">Know somewhere special?</p>
           <p className="mb-0">Share it, and help someone plan a better trip.</p>
         </div>
-        <ShareButton onClick={onSharePost}>Write your story</ShareButton>
+        <ShareButton>Share your experience</ShareButton>
       </div>
       <div className="container footer-legal">
         <span>© {new Date().getFullYear()} Country Charm</span>

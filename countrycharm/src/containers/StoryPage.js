@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Calendar3, Clock, GeoAlt, Link45deg, Pencil, Person } from 'react-bootstrap-icons';
+import { ArrowLeft, Calendar3, Clock, GeoAlt, Link45deg, Map as MapIcon, Pencil, Person } from 'react-bootstrap-icons';
 
 import CategoryIcon from '../components/CategoryIcon';
 import Footer from '../components/Footer';
+import TimeAgo from '../components/TimeAgo';
 import Header from '../components/header/Header';
 import PostArt from '../components/post/PostArt';
 import PostImage from '../components/post/PostImage';
@@ -11,7 +12,7 @@ import PostsList from '../components/post/PostsList';
 import Comments from '../components/story/Comments';
 import Reactions from '../components/story/Reactions';
 import { fetchStory } from '../data/story';
-import { formatDate, formatLocation, PLACE } from '../data/utils';
+import { formatDateTime, formatLocation, getMapUrl, PLACE } from '../data/utils';
 import './App.css';
 import './story.css';
 
@@ -76,14 +77,34 @@ function Story({ post, reactions: initialReactions, related }) {
         <div className="story-layout">
           <aside className="story-facts" aria-label="At a glance">
             <ul>
-              <li><GeoAlt aria-hidden="true" /> {formatLocation(post)}</li>
+              <li>
+                <GeoAlt aria-hidden="true" />
+                <span>
+                  {post.address && <strong className="d-block">{post.address}</strong>}
+                  {formatLocation(post)}
+                </span>
+              </li>
               <li><Person aria-hidden="true" /> Shared by {post.name}</li>
-              <li><Calendar3 aria-hidden="true" /> {formatDate(post.createdAt)}</li>
-              {post.editedAt && <li><Pencil aria-hidden="true" /> Edited {formatDate(post.editedAt)}</li>}
+              <li>
+                <Calendar3 aria-hidden="true" />
+                <span>
+                  <TimeAgo date={post.createdAt} />
+                  <small className="d-block text-muted">{formatDateTime(post.createdAt)}</small>
+                </span>
+              </li>
+              {post.editedAt && <li><Pencil aria-hidden="true" /> <span>Edited <TimeAgo date={post.editedAt} /></span></li>}
               <li><Clock aria-hidden="true" /> {readingMinutes(post.body)} min read</li>
             </ul>
+            <a href={getMapUrl(post)} target="_blank" rel="noopener noreferrer" className="btn btn-quiet w-100 mb-2">
+              <MapIcon size={18} aria-hidden="true" /> View on map<span className="visually-hidden"> (opens a new tab)</span>
+            </a>
             <CopyLinkButton />
-            {post.isMine && <Link to="/account" className="btn btn-quiet w-100 mt-2">Edit or delete</Link>}
+            {post.isMine && (
+              <div className="d-flex gap-2 mt-2">
+                <Link to={`/posts/${post.id}/edit`} className="btn btn-quiet flex-fill">Edit</Link>
+                <Link to="/account" className="btn btn-quiet flex-fill">My posts</Link>
+              </div>
+            )}
           </aside>
 
           <div className="story-main">

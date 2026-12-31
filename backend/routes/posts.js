@@ -32,11 +32,13 @@ function getFilters(query) {
   return filters;
 }
 
-function buildQuery({ search, ...exactFilters }) {
+function buildQuery({ search, city, ...exactFilters }) {
   const query = { ...exactFilters };
+  // People type the city themselves, so "lahore" must also find "Lahore"
+  if (city) query.city = { $regex: `^${escapeRegex(city)}$`, $options: "i" };
   if (search) {
     const pattern = { $regex: escapeRegex(search), $options: "i" };
-    query.$or = [{ title: pattern }, { body: pattern }, { tags: pattern }];
+    query.$or = [{ title: pattern }, { body: pattern }, { address: pattern }, { tags: pattern }];
   }
   return query;
 }

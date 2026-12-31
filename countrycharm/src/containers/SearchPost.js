@@ -10,7 +10,7 @@ const allCities = [...new Set(Object.values(placeData).flat())];
 
 function SearchPost({ trigger, filters, onSearchClick, onClose }) {
   const [formData, setFormData] = useState(NO_FILTERS);
-  const cities = placeData[formData.country] || allCities;
+  const cities = formData.country ? placeData[formData.country] || [] : allCities;
 
   // Start from the filters already in use when the dialog opens
   useEffect(() => {
@@ -29,7 +29,7 @@ function SearchPost({ trigger, filters, onSearchClick, onClose }) {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    onSearchClick(formData);
+    onSearchClick({ ...formData, city: formData.city.trim() });
   };
 
   return (
@@ -47,7 +47,7 @@ function SearchPost({ trigger, filters, onSearchClick, onClose }) {
               name="search"
               value={formData.search}
               onChange={handleInputChange}
-              placeholder="Titles, descriptions and tags"
+              placeholder="Titles, descriptions, addresses and tags"
               maxLength={100}
             />
           </Form.Group>
@@ -83,10 +83,18 @@ function SearchPost({ trigger, filters, onSearchClick, onClose }) {
             <Col sm={6}>
               <Form.Group controlId="searchCity">
                 <Form.Label>City</Form.Label>
-                <Form.Select name="city" value={formData.city} onChange={handleInputChange}>
-                  <option value="">All cities</option>
-                  {cities.map((city) => <option key={city}>{city}</option>)}
-                </Form.Select>
+                <Form.Control
+                  name="city"
+                  value={formData.city}
+                  onChange={handleInputChange}
+                  placeholder="All cities"
+                  list="searchCities"
+                  autoComplete="off"
+                  maxLength={80}
+                />
+                <datalist id="searchCities">
+                  {cities.map((city) => <option key={city} value={city} />)}
+                </datalist>
               </Form.Group>
             </Col>
           </Row>

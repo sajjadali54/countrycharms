@@ -32,7 +32,7 @@ function UserMenu({ user, logOut }) {
   );
 }
 
-function Header({ onSharePost }) {
+function Header() {
   const { user, isChecking, logOut } = useAuth();
 
   return (
@@ -45,9 +45,9 @@ function Header({ onSharePost }) {
         <div className="d-flex align-items-center gap-2">
           {user && <UserMenu user={user} logOut={logOut} />}
           {!user && !isChecking && <LoginLink className="btn btn-quiet">Log in</LoginLink>}
-          <ShareButton onClick={onSharePost} className="d-flex align-items-center gap-2">
+          <ShareButton className="d-flex align-items-center gap-2">
             <PlusLg size={16} aria-hidden="true" />
-            <span>Share<span className="d-none d-sm-inline"> a post</span></span>
+            <span>Share<span className="d-none d-sm-inline"> experience</span></span>
           </ShareButton>
         </div>
       </div>

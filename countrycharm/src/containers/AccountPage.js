@@ -4,23 +4,23 @@ import { Alert, Button, Modal, Spinner } from 'react-bootstrap';
 import { useAuth } from '../components/AuthContext';
 import Footer from '../components/Footer';
 import RequireLogin from '../components/RequireLogin';
+import TimeAgo from '../components/TimeAgo';
 import Header from '../components/header/Header';
 import PostImage from '../components/post/PostImage';
-import { deletePost, fetchMyPosts, updatePost } from '../data/account';
-import { formatDate, formatLocation } from '../data/utils';
-import AddPost from './AddPost';
+import { deletePost, fetchMyPosts } from '../data/account';
+import { formatLocation } from '../data/utils';
 import './App.css';
 import './account.css';
 
-function MyPost({ post, onEdit, onDelete }) {
+function MyPost({ post, onDelete }) {
   return (
     <li className="panel my-post">
       <PostImage post={post} className="my-post-image" />
       <div className="my-post-content">
         <h2 className="h5 mb-1"><Link to={`/posts/${post.id}`}>{post.title}</Link></h2>
-        <p className="text-muted small mb-2">{formatLocation(post)} · {formatDate(post.createdAt)}</p>
+        <p className="text-muted small mb-2">{formatLocation(post)} · <TimeAgo date={post.createdAt} /></p>
         <div className="d-flex gap-2">
-          <Button variant="quiet" size="sm" onClick={() => onEdit(post)} aria-label={`Edit ${post.title}`}>Edit</Button>
+          <Link to={`/posts/${post.id}/edit`} className="btn btn-quiet btn-sm" aria-label={`Edit ${post.title}`}>Edit</Link>
           <Button variant="outline-danger" size="sm" onClick={() => onDelete(post)} aria-label={`Delete ${post.title}`}>Delete</Button>
         </div>
       </div>
@@ -65,7 +65,6 @@ function MyPosts() {
   const [posts, setPosts] = useState(null);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
-  const [editing, setEditing] = useState(null);
   const [deleting, setDeleting] = useState(null);
 
   const load = useCallback(async (signal) => {
@@ -82,13 +81,6 @@ function MyPosts() {
     load(controller.signal);
     return () => controller.abort();
   }, [load]);
-
-  const handleSave = async (formData) => {
-    await updatePost(editing.id, formData);
-    setEditing(null);
-    setMessage('Your changes are live.');
-    await load();
-  };
 
   const handleDeleted = async () => {
     setDeleting(null);
@@ -111,11 +103,8 @@ function MyPosts() {
         <p className="text-muted py-4">You haven't shared anything yet. Posts you write while logged in appear here.</p>
       )}
       <ul className="list-unstyled">
-        {posts?.map((post) => <MyPost key={post.id} post={post} onEdit={setEditing} onDelete={setDeleting} />)}
+        {posts?.map((post) => <MyPost key={post.id} post={post} onDelete={setDeleting} />)}
       </ul>
-      {editing && (
-        <AddPost trigger post={editing} user={user} addButtonClick={handleSave} onClose={() => setEditing(null)} />
-      )}
       {deleting && <DeleteDialog post={deleting} onClose={() => setDeleting(null)} onDeleted={handleDeleted} />}
     </>
   );

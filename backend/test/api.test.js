@@ -278,6 +278,17 @@ test("anyone can post, and it is public at once", async () => {
   assert.ok(!("email" in (await Post.findOne().lean())), "emails are not collected");
 });
 
+test("a post can have an address, and typed cities match in any case", async () => {
+  const body = { ...validPost, city: "Agra", address: " Mehtab Bagh " };
+  const { data } = await request("/api/posts", { method: "POST", body });
+  assert.equal((await request(`/api/posts/${data.id}`)).data.post.address, "Mehtab Bagh");
+  assert.equal((await request("/api/posts?city=agra")).data.count, 1);
+  assert.equal((await request("/api/posts?city=agr")).data.count, 0);
+  assert.equal((await request("/api/posts?search=mehtab")).data.count, 1);
+  const tooLong = await request("/api/posts", { method: "POST", body: { ...body, address: "x".repeat(161) } });
+  assert.ok(tooLong.data.errors.address);
+});
+
 test("only the owner can edit or delete a post", async () => {
   const owner = await login("owner@example.com");
   const created = await request("/api/posts", { method: "POST", headers: owner, body: imageForm(PNG) });
@@ -287,7 +298,7 @@ test("only the owner can edit or delete a post", async () => {
   assert.equal((await request("/api/account/posts", { headers: owner })).data.posts.length, 1);
 
   const other = await login("admin@example.com");
-  const edited = { ...validPost, title: "A better title" };
+  const edited = { ...validPost, title: "A better title", address: "Main Street 1" };
   assert.equal((await request(url, { method: "PUT", headers: other, body: edited })).status, 404);
   assert.equal((await request(url, { method: "DELETE", headers: other })).status, 404);
   assert.equal((await request(url, { method: "DELETE" })).status, 401);
@@ -295,6 +306,7 @@ test("only the owner can edit or delete a post", async () => {
   await request(url, { method: "PUT", headers: owner, body: edited });
   const { post } = (await request(`/api/posts/${created.data.id}`)).data;
   assert.equal(post.title, "A better title");
+  assert.equal(post.address, "Main Street 1");
   assert.ok(post.editedAt, "readers can see it was edited");
   const imagePath = path.join(uploadDir, path.basename(post.image));
   assert.ok(fs.existsSync(imagePath), "the photo is kept");

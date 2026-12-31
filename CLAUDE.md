@@ -62,8 +62,10 @@ Main frontend behavior:
 - Filters and page live in the address bar, so results can be shared and Back returns to the same list
 - Each post has its own story page at `/posts/:id` with reactions, comments and related stories
 - Skeleton cards while loading, and an error state with a retry button
-- Add Post modal publishes a post at once; guests are warned that they cannot change it later
-- Text drafts persist in `sessionStorage`; closing the modal keeps the draft
+- `/share` and `/posts/:id/edit` show the post form (`AddPost.js` inside `SharePage.js`). Posts are public at once; guests are warned that they cannot change them later
+- The city is free text with suggestions; the address is optional and gives a Google Maps link (`getMapUrl`, no API key)
+- Times show as an age such as "Yesterday at 3:45 PM" (`TimeAgo.jsx`, `formatAge`); the story page also shows the exact time
+- Text drafts persist in `sessionStorage`; leaving the page keeps the draft
 - Images are checked and previewed in the browser, then sent as `multipart/form-data`
 - Posts without a photo (or with a broken one) show a drawn SVG scene from `PostArt.jsx`
 - Design: colours, fonts, radii and shadows are CSS variables in `src/index.css`, which also themes Bootstrap. Reuse those variables instead of new hard-coded colours.
@@ -77,7 +79,8 @@ Important frontend files:
 countrycharm/src/index.js                     routes
 countrycharm/src/index.css                    design tokens and shared styles
 countrycharm/src/containers/App.js            public page and filter state
-countrycharm/src/containers/AddPost.js
+countrycharm/src/containers/SharePage.js
+countrycharm/src/containers/AddPost.js          the form itself
 countrycharm/src/containers/SearchPost.js
 countrycharm/src/containers/StoryPage.js
 countrycharm/src/containers/LoginPage.js
@@ -165,7 +168,7 @@ Reactions and comments:
 
 Validation:
 
-- Title 5-120 characters, body 50-5000, category Place/Hotel/Food, country required, city optional
+- Title 5-120 characters, body 50-5000, category Place/Hotel/Food, country required, city and address (max 160) optional
 - Images: JPG, PNG, GIF or WebP, max 5 MB, and the first bytes must match the type
 
 Security decisions:

@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { AuthContext } from '../components/AuthContext';
 import StoryPage from './StoryPage';
 
-const post = { id: 1, title: 'A quiet valley', body: 'First.\nSecond.', category: 'Place', country: 'India', city: 'Agra', name: 'Sam', image: '', disputed: false, createdAt: '2025-01-01' };
+const post = { id: 1, title: 'A quiet valley', body: 'First.\nSecond.', category: 'Place', country: 'India', city: 'Agra', address: 'Mehtab Bagh', name: 'Sam', image: '', disputed: false, createdAt: '2025-01-01' };
 const comment = (id, body) => ({ id, name: 'Asha', body, createdAt: '2025-01-02', isAuthor: false, isMine: false, isEdited: false, isDeleted: false, replies: [] });
 const reply = (data, status = 200) => ({ ok: status < 400, status, json: async () => data });
 
@@ -38,6 +38,7 @@ test('guests can read everything but must log in to take part', async () => {
   expect(screen.getByRole('link', { name: 'Nearby lake' }).getAttribute('href')).toBe('/posts/2');
   expect(screen.getByRole('button', { name: /^Accurate/ }).disabled).toBe(true);
   screen.getByText('Log in to have your say');
+  expect(screen.getByRole('link', { name: /View on map/ }).href).toContain('query=Mehtab%20Bagh%2C%20Agra%2C%20India');
   expect(screen.queryByLabelText('Add a comment')).toBeNull();
   expect(screen.queryByText('Reply')).toBeNull();
 });
@@ -111,7 +112,7 @@ test('authors cannot rate their own story', async () => {
   renderAs({ alias: 'Traveler-1' });
   await screen.findByText('Only other readers can rate your story.');
   expect(screen.getByRole('button', { name: /^Accurate/ }).disabled).toBe(true);
-  expect(screen.getByRole('link', { name: 'Edit or delete' }).getAttribute('href')).toBe('/account');
+  expect(screen.getByRole('link', { name: 'Edit' }).getAttribute('href')).toBe('/posts/1/edit');
   screen.getByText(/^Edited/);
 });
 

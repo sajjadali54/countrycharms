@@ -14,7 +14,8 @@ const DEMO_USERS = [
   { email: "guide@demo.local", alias: "Traveler-1002" },
 ];
 
-const DAY = 24 * 60 * 60 * 1000;
+const HOUR = 60 * 60 * 1000;
+const DAY = 24 * HOUR;
 
 async function createDemoUsers() {
   const passwordHash = await hashPassword(DEMO_PASSWORD);
@@ -39,7 +40,8 @@ async function insertDemoData() {
     // The first story is the demo traveller's too, so "My posts" has something in it.
     const owner = mine || index === 0 ? traveler : null;
     const author = { _id: owner?._id || new mongoose.Types.ObjectId(), alias: owner?.alias || `Traveler-${3400 + index * 37}` };
-    const createdAt = new Date(Date.now() - (index + 1) * 2 * DAY);
+    // One story every two days, starting yesterday, at different times of the day
+    const createdAt = new Date(Date.now() - (index * 2 + 1) * DAY - ((index * 5) % 12) * HOUR);
 
     posts.push({
       ...fields,
@@ -64,7 +66,7 @@ async function insertDemoData() {
         user: isAuthor ? author._id : name === guide.alias ? guide._id : new mongoose.Types.ObjectId(),
         name: isAuthor ? author.alias : name,
         body,
-        createdAt: new Date(createdAt.getTime() + position * 3 * 60 * 60 * 1000),
+        createdAt: new Date(createdAt.getTime() + position * 3 * HOUR),
       };
       comments.push(comment);
       replies.forEach((reply, i) => addComment(reply, comment._id, position + i + 1));

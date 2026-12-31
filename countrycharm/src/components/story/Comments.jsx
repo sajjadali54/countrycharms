@@ -2,8 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { Alert, Button, Form } from 'react-bootstrap';
 import { useAuth } from '../AuthContext';
 import LoginLink from '../LoginLink';
+import TimeAgo from '../TimeAgo';
 import { addComment, deleteComment, fetchComments, updateComment } from '../../data/story';
-import { formatDate } from '../../data/utils';
 
 const MAX_LENGTH = 1000;
 
@@ -89,7 +89,7 @@ function Comment({ comment, onReply, onSave, onDelete, children }) {
         <p className="comment-meta">
           <strong>{comment.name}</strong>
           {comment.isAuthor && <span className="author-badge">Author</span>}
-          <time dateTime={comment.createdAt}>{formatDate(comment.createdAt)}</time>
+          <TimeAgo date={comment.createdAt} />
           {comment.isEdited && <span className="text-muted small"> · edited</span>}
         </p>
         {mode === 'edit' ? (

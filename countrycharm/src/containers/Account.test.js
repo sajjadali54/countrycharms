@@ -1,10 +1,7 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { AuthContext, AuthProvider } from '../components/AuthContext';
 import AccountPage from './AccountPage';
 import LoginPage from './LoginPage';
-
-// The test browser has no object URLs
-URL.revokeObjectURL = () => {};
 
 const reply = (data, status = 200) => ({ ok: status < 400, status, json: async () => data });
 
@@ -24,15 +21,9 @@ test('a visitor can create an account and is sent back', async () => {
   await screen.findByText('Redirected to /');
 });
 
-test('an owner edits a post and deletes it', async () => {
+test('an owner can open the edit page and delete a post', async () => {
   let posts = [{ id: 3, title: 'My weekend', body: 'x'.repeat(60), category: 'Food', country: 'Pakistan', city: 'Hyderabad', name: 'Sam', image: '/uploads/a.png', createdAt: '2025-01-01' }];
-  let sent;
-  global.fetch = jest.fn(async (url, { method, body }) => {
-    if (method === 'PUT') {
-      sent = body;
-      posts = [{ ...posts[0], title: body.get('title') }];
-      return reply({ post: posts[0] });
-    }
+  global.fetch = jest.fn(async (url, { method }) => {
     if (method === 'DELETE') {
       posts = [];
       return reply(null, 204);
@@ -41,17 +32,7 @@ test('an owner edits a post and deletes it', async () => {
   });
   render(<AuthContext.Provider value={{ user: { alias: 'Traveler-5' } }}><AccountPage /></AuthContext.Provider>);
 
-  fireEvent.click(await screen.findByText('Edit'));
-  expect((await screen.findByLabelText('Post Title')).value).toBe('My weekend');
-  fireEvent.change(screen.getByLabelText('Post Title'), { target: { name: 'title', value: 'My long weekend' } });
-  fireEvent.click(screen.getByText('Remove photo'));
-  fireEvent.click(screen.getByText('Save Changes'));
-  await screen.findByText('Your changes are live.');
-  expect(sent.get('title')).toBe('My long weekend');
-  expect(sent.get('removeImage')).toBe('true');
-  expect(sessionStorage.getItem('addPostDraft')).toBeNull();
-
-  await waitFor(() => expect(screen.queryByText('Edit your post')).toBeNull());
+  expect((await screen.findByText('Edit')).getAttribute('href')).toBe('/posts/3/edit');
   fireEvent.click(screen.getByText('Delete'));
   fireEvent.click(await screen.findByText('Delete post'));
   await screen.findByText("You haven't shared anything yet. Posts you write while logged in appear here.");
