@@ -35,13 +35,24 @@ export const getDeepFiltered = (obj) => {
 };
 
 export const addPost = async (post) => {
-  const response = await fetch(`${API_URL}/posts`, {
+  const isFormData = post instanceof FormData;
+  const options = {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(post),
-  });
+    body: isFormData ? post : JSON.stringify(post),
+  };
+  if (!isFormData) options.headers = { "Content-Type": "application/json" };
+  const response = await fetch(`${API_URL}/posts`, options);
   const data = await response.json();
-  if (!response.ok) throw new Error(data.error || `API returned ${response.status}`);
+  if (!response.ok) {
+    const validationDetails = data.errors
+      ? Object.values(data.errors).join(", ")
+      : "";
+    throw new Error(
+      validationDetails
+        ? `${data.error || "Request failed"}: ${validationDetails}`
+        : data.error || `API returned ${response.status}`
+    );
+  }
   arr = [data, ...arr];
   return arr;
 };

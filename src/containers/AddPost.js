@@ -16,7 +16,7 @@ class AddPost extends Component {
     
     // Initialize from sessionStorage or empty state
     let obj = JSON.parse(sessionStorage.getItem('addPostDraft'));
-    this.state = obj ? obj : {
+    this.state = obj ? { ...obj, image: null } : {
       category: 'Place',
       country: 'Pakistan',
       city: '',
@@ -57,7 +57,7 @@ class AddPost extends Component {
 
     this.setState(newState, () => {
       // Save to sessionStorage
-      const { errors, cities, isSubmitting, ...draft } = this.state;
+      const { errors, cities, isSubmitting, image, ...draft } = this.state;
       sessionStorage.setItem('addPostDraft', JSON.stringify(draft));
     });
   };
@@ -100,18 +100,17 @@ class AddPost extends Component {
 
     this.setState({ isSubmitting: true });
 
-    // Prepare post data
-    const postData = {
-      category: this.state.category,
-      country: this.state.country,
-      city: this.state.city,
-      title: this.state.title,
-      name: this.state.name || 'Anonymous',
-      email: this.state.email,
-      body: this.state.desc,
-      // In a real app, you would upload the image here
-      image: this.state.image
-    };
+    const postData = new FormData();
+    postData.append('category', this.state.category);
+    postData.append('country', this.state.country);
+    postData.append('city', this.state.city);
+    postData.append('title', this.state.title);
+    postData.append('name', this.state.name || 'Anonymous');
+    postData.append('email', this.state.email);
+    postData.append('body', this.state.desc);
+    if (this.state.image instanceof File) {
+      postData.append('image', this.state.image);
+    }
 
     try {
       // Call the parent's add function
@@ -122,7 +121,9 @@ class AddPost extends Component {
       
     } catch (error) {
       this.setState({
-        errors: { submit: 'Failed to submit post. Please try again.' },
+        errors: {
+          submit: error.message || 'Failed to submit post. Please try again.'
+        },
         isSubmitting: false
       });
     }
