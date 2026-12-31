@@ -12,13 +12,18 @@ export const SORTS = [
   { value: "discussed", label: "Most discussed" },
 ];
 
-export const fetchPosts = (filters, page, signal) => {
-  const params = new URLSearchParams({ page, limit: PAGE_SIZE });
+const addFilters = (params, filters) => {
   Object.entries(filters).forEach(([name, value]) => {
     if (value && value !== ALL) params.set(name, value);
   });
-  return request(`/posts?${params}`, { signal });
+  return params;
 };
+
+export const fetchPosts = (filters, page, signal) =>
+  request(`/posts?${addFilters(new URLSearchParams({ page, limit: PAGE_SIZE }), filters)}`, { signal });
+
+export const fetchMapPosts = ({ sort, ...filters }, signal) =>
+  request(`/posts/map?${addFilters(new URLSearchParams(), filters)}`, { signal });
 
 export const addPost = (post) => request("/posts", { method: "POST", body: post });
 

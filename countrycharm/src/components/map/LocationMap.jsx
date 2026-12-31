@@ -16,26 +16,28 @@ const pinIcon = L.divIcon({
 
 // Shows one or more pins: [{ lat, lng, title }].
 // onSelect(index) makes pins clickable, and onMove({ lat, lng }) makes them draggable.
-function LocationMap({ pins, onSelect, onMove, label }) {
+function LocationMap({ pins, onSelect, onMove, label, selectedIndex = -1, zoomOnScroll = false }) {
   const box = useRef(null);
   const map = useRef(null);
+  const markers = useRef([]);
   const wasDragged = useRef(false);
   const handlers = useRef({});
   handlers.current = { onSelect, onMove };
 
   useEffect(() => {
-    // Scrolling the page should not zoom the map by accident
-    map.current = L.map(box.current, { scrollWheelZoom: false });
+    // On most pages, scrolling past a map should not zoom it by accident
+    map.current = L.map(box.current, { scrollWheelZoom: zoomOnScroll, minZoom: 2, worldCopyJump: true });
+    map.current.setView([20, 10], 2); // The whole world, until there are pins
     L.tileLayer(TILES, { attribution: ATTRIBUTION, maxZoom: 19 }).addTo(map.current);
     return () => map.current.remove();
-  }, []);
+  }, [zoomOnScroll]);
 
   const canSelect = Boolean(onSelect);
   const canMove = Boolean(onMove);
   const pinsKey = JSON.stringify(pins); // Changes only when a pin does, not on every render
   useEffect(() => {
     const shown = JSON.parse(pinsKey);
-    const markers = shown.map(({ lat, lng, title }, index) => {
+    markers.current = shown.map(({ lat, lng, title }, index) => {
       const marker = L.marker([lat, lng], {
         icon: pinIcon,
         title,
@@ -54,13 +56,21 @@ function LocationMap({ pins, onSelect, onMove, label }) {
       }
       return marker;
     });
-    const group = L.featureGroup(markers).addTo(map.current);
-    if (markers.length && !wasDragged.current) {
+    const group = L.featureGroup(markers.current).addTo(map.current);
+    if (markers.current.length && !wasDragged.current) {
       map.current.fitBounds(group.getBounds(), { maxZoom: STREET_ZOOM, padding: [45, 45], animate: false });
     }
     wasDragged.current = false;
     return () => group.remove();
   }, [pinsKey, canSelect, canMove]);
+
+  useEffect(() => {
+    markers.current.forEach((marker, index) => {
+      const isSelected = index === selectedIndex;
+      marker.getElement()?.classList.toggle('selected', isSelected);
+      marker.setZIndexOffset(isSelected ? 1000 : 0);
+    });
+  }, [selectedIndex, pinsKey]);
 
   return <div ref={box} className="location-map" role="region" aria-label={label} />;
 }

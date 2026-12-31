@@ -15,6 +15,10 @@
   fill: #fff;
 }
 
+.map-pin.selected path {
+  fill: var(--cc-green);
+}
+
 .place-options {
   margin: 0.5rem 0;
   padding: 0;

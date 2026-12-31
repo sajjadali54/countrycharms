@@ -70,6 +70,7 @@ Main frontend behavior:
 - Photon and OpenStreetMap tiles are free under fair use: keep the typing pause, the attribution and the note under the field
 - Every new post needs a 1-5 `rating`; "Would you go again?" (`wouldReturn`) is optional. Older posts have neither
 - `sort` (newest, trusted, discussed) is kept in the address with the filters
+- `/map` shows every post that has a `location`, using the same address filters as the list. Posts at the same spot share a pin
 - `/saved` lists bookmarked stories, which are private to the account
 - Up to 5 photos per post. `image` is the cover and equals `images[0]`; older posts only have `image`, so read photos with `getImages`
 - Times show as an age such as "Yesterday at 3:45 PM" (`TimeAgo.jsx`, `formatAge`); the story page also shows the exact time
@@ -94,6 +95,7 @@ countrycharm/src/containers/StoryPage.js
 countrycharm/src/containers/LoginPage.js
 countrycharm/src/containers/AccountPage.js
 countrycharm/src/containers/SavedPage.js
+countrycharm/src/containers/MapPage.js
 countrycharm/src/data/api.js                  shared fetch helper and image URLs
 countrycharm/src/data/posts.js
 countrycharm/src/data/account.js
@@ -140,6 +142,7 @@ API:
 ```text
 GET   /api/health
 GET   /api/posts                          newest first
+GET   /api/posts/map                      posts with a pin, without texts (max 500)
 GET   /api/posts/:id                      { post, reactions, related }
 PUT   /api/posts/:id/reaction             { value: "like" / "dislike" / null } (accounts)
 PUT   /api/posts/:id/saved                bookmark; DELETE removes it (accounts)

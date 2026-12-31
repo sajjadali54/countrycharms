@@ -3,7 +3,7 @@
 module.exports = [
   {
     title: "Sunrise over the Neelum Valley is worth the 4 am alarm",
-    category: "Place", country: "Pakistan", city: "Neelum", rating: 5, wouldReturn: true, votes: [11, 1], tags: ["mountains", "sunrise"],
+    category: "Place", country: "Pakistan", city: "Neelum", address: "Sharda", location: { lat: 34.7930, lng: 74.1890 }, rating: 5, wouldReturn: true, votes: [11, 1], tags: ["mountains", "sunrise"],
     body: "The road follows the river the whole way, and in the dark you hear it long before you see it. We parked above the village with a flask of tea and waited.\nThe light reaches the highest peaks first, then slides down the pines until the river turns from grey to green. It takes about twenty minutes and nobody in our group said a word.\nBring a proper jacket, even in July. Phone signal is patchy, so download your maps and tell your hotel when you expect to be back.",
     comments: [["Traveler-2047", "Went in June and wore every layer I had. The tea stall opens around six.", [["*", "Good tip! He makes excellent parathas too."]]], ["Traveler-8810", "Is the road all right for a small car?", [["Traveler-2047", "In dry weather, yes, if you take it slowly."]]]],
   },
@@ -39,7 +39,7 @@ module.exports = [
   },
   {
     title: "Three quiet days in the hills of Assam's tea country",
-    category: "Place", country: "India", city: "Assam", rating: 4, wouldReturn: true, votes: [5, 1], tags: ["tea", "slow travel"],
+    category: "Place", country: "India", city: "Assam", address: "Jorhat", location: { lat: 26.7510, lng: 94.2030 }, rating: 4, wouldReturn: true, votes: [5, 1], tags: ["tea", "slow travel"],
     body: "The tea grows right up to the edge of the road, trimmed so evenly that the hills look combed. Mornings are misty and very still.\nWe walked between the rows with a guide, tasted leaves at every stage of drying and learned that we had been brewing tea wrongly all our lives.\nPlan for slow roads and early nights. That is rather the point.",
     comments: [],
   },
@@ -51,7 +51,7 @@ module.exports = [
   },
   {
     title: "Lisbon's hills are easier if you follow the tiles",
-    category: "Place", country: "Portugal", city: "Lisbon", rating: 4, wouldReturn: true, votes: [8, 0], tags: ["walking", "architecture"],
+    category: "Place", country: "Portugal", city: "Lisbon", address: "Alfama", location: { lat: 38.7120, lng: -9.1300 }, rating: 4, wouldReturn: true, votes: [8, 0], tags: ["walking", "architecture"],
     body: "Forget the map for an afternoon. Pick a street with tiled houses, walk until the pattern changes, then turn.\nWe found a tiny square with orange trees, a man repairing chairs and a viewpoint with nobody in it. The famous tram went past, completely full, and we were glad to be on foot.\nWear shoes with grip. The polished pavement is beautiful and very slippery after rain.",
     comments: [["Traveler-2764", "The slippery pavement warning should be printed on the plane tickets."]],
   },
@@ -87,7 +87,7 @@ module.exports = [
   },
   {
     title: "The ten-seat ramen counter in Osaka",
-    category: "Food", country: "Japan", city: "Osaka", rating: 5, wouldReturn: true, votes: [8, 1], tags: ["ramen", "solo travel"],
+    category: "Food", country: "Japan", city: "Osaka", address: "Dotonbori", location: { lat: 34.6687, lng: 135.5013 }, rating: 5, wouldReturn: true, votes: [8, 1], tags: ["ramen", "solo travel"],
     body: "You buy a ticket from a machine, hand it over and sit down. Nobody needs to speak, and somehow it still feels friendly.\nThe broth is rich without being heavy and the egg is perfect. Ask for the noodles firm if you eat slowly.\nThere is always a short queue. It moves quickly, because nobody lingers over ramen.",
     comments: [],
   },
@@ -99,7 +99,7 @@ module.exports = [
   },
   {
     title: "Cappadocia without the balloon ride",
-    category: "Place", country: "Türkiye", city: "Göreme", rating: 5, wouldReturn: true, votes: [10, 1], tags: ["hiking", "budget"],
+    category: "Place", country: "Türkiye", city: "Göreme", address: "Göreme National Park", location: { lat: 38.6430, lng: 34.8430 }, rating: 5, wouldReturn: true, votes: [10, 1], tags: ["hiking", "budget"],
     body: "The balloons are lovely, and you can enjoy them for free from any hill at sunrise.\nWhat surprised us was the walking. The valleys are full of soft pink rock, apricot trees and little churches cut into the cliffs. We met more tortoises than tourists.\nTake a hat and more water than you think you need. The paths are marked, but only just.",
     comments: [["Traveler-6204", "The tortoises are the real attraction."]],
   },

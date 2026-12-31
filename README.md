@@ -33,11 +33,12 @@ These accounts exist only in your own local copy.
 ## Things to try
 
 1. Search for "tea", filter by country, then share the page address: the filters are part of it.
-2. Open the "Lake view" hotel in Agra, which readers have marked as disputed.
-3. Sort by "Most trusted". One vote out of one ranks below 19 out of 20.
-4. Log in as the member. Save a story, react to a story, reply to a comment, then edit or delete your own.
-5. Share an experience. Start typing an address, such as "Eiffel", and pick it on the map. It is public at once, and you can change it under **My posts**.
-6. Log in as the second member to see that you cannot change other people's content.
+2. Choose **Map** to see stories around the world, then pick a pin.
+3. Open the "Lake view" hotel in Agra, which readers have marked as disputed.
+4. Sort by "Most trusted". One vote out of one ranks below 19 out of 20.
+5. Log in as the member. Save a story, react to a story, reply to a comment, then edit or delete your own.
+6. Share an experience. Start typing an address, such as "Eiffel", and pick it on the map. It is public at once, and you can change it under **My posts**.
+7. Log in as the second member to see that you cannot change other people's content.
 
 ## Features
 
@@ -46,6 +47,7 @@ These accounts exist only in your own local copy.
 - **Ratings:** 1 to 5 stars and "Would you go again?"
 - **Sorting:** newest, most trusted or most discussed
 - **Locations:** address suggestions on a map while you type, a pin you can drag, "Use my location", and a Google Maps link (no API keys needed)
+- **Map:** every story with a pin on one map, with the same filters as the list
 - **Photos:** up to five per story, with a full-size viewer
 - **Saved stories:** a private list for your next trip
 - **Reactions:** members vote on whether a review is accurate; doubtful reviews are labelled "Disputed by readers", never removed

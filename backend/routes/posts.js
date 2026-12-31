@@ -77,6 +77,27 @@ router.get("/", async (req, res) => {
   res.json(response);
 });
 
+// Every story with a pin, without the long texts. The limit keeps a very busy map usable.
+const MAP_LIMIT = 500;
+const MAP_FIELDS = ["id", "title", "category", "country", "city", "address", "location", "rating", "image"];
+
+router.get("/map", async (req, res) => {
+  const filters = getFilters(req.query);
+  const redis = req.app.locals.redis;
+  const cacheKey = `posts:map:${JSON.stringify(filters)}`;
+
+  const cached = await readCache(redis, cacheKey);
+  if (cached) return res.json(cached);
+
+  const posts = await Post.find({ ...buildQuery(filters), location: { $ne: null } })
+    .select([...MAP_FIELDS, "-_id"])
+    .sort({ createdAt: -1 })
+    .limit(MAP_LIMIT)
+    .lean();
+  await writeCache(redis, cacheKey, { posts });
+  res.json({ posts });
+});
+
 // One story, with its reactions and a few others from the same country.
 router.get("/:id", async (req, res) => {
   const post = await findPublicPost(req.params.id);

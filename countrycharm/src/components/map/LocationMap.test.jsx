@@ -11,6 +11,10 @@ test('draws pins that can be chosen, and cleans up', () => {
   fireEvent.click(screen.getByTitle('Two <b>'));
   expect(onSelect).toHaveBeenCalledWith(1);
 
+  rerender(<LocationMap pins={pins} onSelect={onSelect} selectedIndex={1} label="Places" />);
+  expect(screen.getByTitle('Two <b>').classList.contains('selected')).toBe(true);
+  expect(screen.getByTitle('One').classList.contains('selected')).toBe(false);
+
   rerender(<LocationMap pins={[pins[0]]} onMove={() => {}} label="Places" />);
   expect(screen.queryByTitle('Two <b>')).toBeNull();
   expect(screen.getByTitle('One').classList.contains('leaflet-marker-draggable')).toBe(true);

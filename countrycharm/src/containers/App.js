@@ -1,6 +1,6 @@
 import { Component, createRef } from "react";
-import { useNavigationType, useSearchParams } from "react-router-dom";
-import { Sliders } from "react-bootstrap-icons";
+import { Link, useNavigationType, useSearchParams } from "react-router-dom";
+import { Map as MapIcon, Sliders } from "react-bootstrap-icons";
 
 import ErrorBoundry from "../components/ErrorBoundry";
 import Pagination from "../components/pagination";
@@ -126,13 +126,19 @@ class App extends Component {
       <>
         <div className="results-toolbar">
           <CategoryTabs active={filters.category} onSelect={this.handleOnItemSelect} />
-          <button
-            type="button"
-            className="btn btn-quiet d-flex align-items-center gap-2"
-            onClick={this.handleShowSearch}
-          >
-            <Sliders size={16} aria-hidden="true" /> Filters
-          </button>
+          <div className="d-flex flex-shrink-0 gap-2">
+            <Link to={`/map?${writeParams(filters, 1)}`} className="btn btn-quiet d-flex align-items-center gap-2">
+              <MapIcon size={16} aria-hidden="true" /> Map
+            </Link>
+            <button
+              type="button"
+              className="btn btn-quiet d-flex align-items-center gap-2"
+              onClick={this.handleShowSearch}
+              aria-label="Filters"
+            >
+              <Sliders size={16} aria-hidden="true" /> <span className="d-none d-sm-inline">Filters</span>
+            </button>
+          </div>
         </div>
         <div className="results-summary">
           <h2>

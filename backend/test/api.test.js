@@ -375,6 +375,22 @@ test("lists can be sorted by trust and by discussion", async () => {
   assert.equal((await Post.findOne({ id: 1 }).lean()).commentCount, 0);
 });
 
+test("the map lists only stories with a pin", async () => {
+  const location = { lat: 27.18, lng: 78.04 };
+  const owner = new mongoose.Types.ObjectId();
+  await Post.create([
+    { ...validPost, id: 1, location, owner },
+    { ...validPost, id: 2, location, category: "Food" },
+    { ...validPost, id: 3 },
+  ]);
+  await Post.collection.updateOne({ id: 3 }, { $unset: { location: "" } }); // As in older posts
+  const { posts } = (await request("/api/posts/map")).data;
+  assert.deepEqual(posts.map((post) => post.id).sort(), [1, 2]);
+  assert.deepEqual(posts[0].location, location);
+  for (const field of ["owner", "body", "_id"]) assert.ok(!(field in posts[0]));
+  assert.equal((await request("/api/posts/map?category=Food")).data.posts.length, 1);
+});
+
 test("saved stories are private to each account", async () => {
   await Post.create([{ ...validPost, id: 1 }, { ...validPost, id: 2 }]);
   const headers = await login("user@example.com");
