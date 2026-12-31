@@ -4,14 +4,24 @@ A community travel site where people share honest reviews of places, hotels and 
 
 Built with React, Express, MongoDB and Redis. The whole project runs on your computer with one command.
 
-<!-- Add screenshots here: home page, story page, My posts -->
+![Home page with search, categories and the latest stories](docs/screenshots/home.png)
+
+| Stories on a map | A story page |
+|---|---|
+| ![World map with a pin for each story](docs/screenshots/map.png) | ![Story with its rating, map and reader votes](docs/screenshots/story.png) |
+
+<details>
+<summary>Sharing an experience</summary>
+
+![Form filled in with a place picked from the map](docs/screenshots/share.png)
+
+</details>
 
 ## Run it
 
 You only need [Docker Desktop](https://www.docker.com/products/docker-desktop/). There is no need to install Node.js, MongoDB or Redis.
 
 ```
-docker compose down -v
 docker compose up --build
 ```
 
@@ -27,7 +37,7 @@ These accounts exist only in your own local copy.
 | To do this | Run |
 |---|---|
 | Stop | `docker compose down` |
-| Stop and delete all data | `docker compose down -v` |
+| Start again with fresh sample stories (deletes all posts, photos and accounts) | `docker compose down -v`, then `docker compose up --build` |
 | Use another port | Set `WEB_PORT=8080` in a file named `.env` next to `docker-compose.yml` |
 
 ## Things to try
@@ -42,18 +52,24 @@ These accounts exist only in your own local copy.
 
 ## Features
 
-- **Stories:** search, filters, photo uploads and a shareable page for each story
-- **Quick to share:** a place, stars and a sentence are enough; the map fills in the city, country and type
-- **Ratings:** 1 to 5 stars and "Would you go again?"
-- **Sorting:** newest, most trusted or most discussed
-- **Locations:** address suggestions on a map while you type, a pin you can drag, "Use my location", and a Google Maps link (no API keys needed)
-- **Map:** every story with a pin on one map, with the same filters as the list
-- **Photos:** up to five per story, with a full-size viewer
-- **Saved stories:** a private list for your next trip
-- **Reactions:** members vote on whether a review is accurate; doubtful reviews are labelled "Disputed by readers", never removed
-- **Comments:** one level of replies and author badges; edit or delete your own at any time
-- **Accounts:** public nicknames, private emails, and edit or delete for your own posts
-- **Honest edits:** changed posts and comments are marked as edited
+**Reading**
+
+- Search, filters and sorting by newest, most trusted or most discussed, all kept in the page address
+- A world map of the stories, with the same filters
+- Members vote on whether a review is accurate. Doubtful ones are labelled "Disputed by readers", never removed
+- Comments with replies, and a private list of saved stories
+
+**Sharing**
+
+- A place, a star rating and one sentence are enough. No account is needed
+- Place search on a map while you type fills in the city, country and type. You can drag the pin or use your own location
+- Up to five photos, "Would you go again?", and a draft that survives a page refresh
+
+**Your content**
+
+- Members appear under a nickname, and their email stays private
+- Only you can edit or delete your posts and comments. Edited ones are marked, because people may have voted on the earlier version
+
 
 ## How it works
 

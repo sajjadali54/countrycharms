@@ -101,6 +101,13 @@ h3,
   --bs-btn-disabled-border-color: var(--cc-line);
 }
 
+.btn-link {
+  --bs-btn-color: var(--cc-green);
+  --bs-btn-hover-color: var(--cc-accent);
+  --bs-btn-active-color: var(--cc-accent);
+  --bs-btn-disabled-color: var(--cc-muted);
+}
+
 /* Forms */
 .form-label {
   font-weight: 600;

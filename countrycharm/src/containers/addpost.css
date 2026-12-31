@@ -31,6 +31,11 @@
   height: 190px;
 }
 
+/* Bootstrap floats legends, which makes these groups too wide to share a row */
+.share-form legend {
+  float: none;
+}
+
 /* Type, stars and "go again" side by side */
 .share-choices {
   display: flex;

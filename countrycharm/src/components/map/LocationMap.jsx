@@ -26,7 +26,7 @@ function LocationMap({ pins, onSelect, onMove, label, selectedIndex = -1, zoomOn
 
   useEffect(() => {
     // On most pages, scrolling past a map should not zoom it by accident
-    map.current = L.map(box.current, { scrollWheelZoom: zoomOnScroll, minZoom: 2, worldCopyJump: true });
+    map.current = L.map(box.current, { scrollWheelZoom: zoomOnScroll, minZoom: 1, zoomSnap: 0.5, worldCopyJump: true });
     map.current.setView([20, 10], 2); // The whole world, until there are pins
     L.tileLayer(TILES, { attribution: ATTRIBUTION, maxZoom: 19 }).addTo(map.current);
     return () => map.current.remove();
@@ -58,7 +58,7 @@ function LocationMap({ pins, onSelect, onMove, label, selectedIndex = -1, zoomOn
     });
     const group = L.featureGroup(markers.current).addTo(map.current);
     if (markers.current.length && !wasDragged.current) {
-      map.current.fitBounds(group.getBounds(), { maxZoom: STREET_ZOOM, padding: [45, 45], animate: false });
+      map.current.fitBounds(group.getBounds(), { maxZoom: STREET_ZOOM, padding: [35, 45], animate: false });
     }
     wasDragged.current = false;
     return () => group.remove();

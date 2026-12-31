@@ -74,6 +74,25 @@
   color: #fff;
 }
 
+/* On phones the categories get a row of their own, so none is hidden */
+@media (max-width: 576px) {
+  .results-toolbar {
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .category-tabs {
+    flex: 1 0 100%;
+    justify-content: space-between;
+  }
+
+  .category-tabs button {
+    gap: 0.35rem;
+    padding: 0.5rem 0.7rem;
+  }
+}
+
 .results-summary {
   display: flex;
   flex-wrap: wrap;
