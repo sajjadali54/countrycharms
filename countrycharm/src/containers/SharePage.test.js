@@ -43,11 +43,11 @@ test('a guest is warned, then publishes with a place picked from the map suggest
   expect(screen.getByLabelText('Address or Place Name (Optional)').value).toBe('Bryggen');
   expect(screen.getByLabelText('City (Optional)').value).toBe('Bergen');
   fireEvent.click(await screen.findByText('Chosen location: 1')); // Drags the pin
-  type('Post Title', 'title', 'Brand new story');
+  type('Title', 'title', 'Brand new story');
 
   fireEvent.click(screen.getByText('Publish'));
-  await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText('Description')));
-  screen.getByText('Please choose 1 to 5 stars');
+  await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText('1 star')));
+  screen.getByText('Description is required');
   expect(sent).toBeUndefined();
   fireEvent.click(screen.getByLabelText('4 stars'));
   fireEvent.click(screen.getByText('No'));
@@ -77,6 +77,23 @@ test('typing an address without choosing a place is fine', async () => {
   expect(screen.getByLabelText('Address or Place Name (Optional)').value).toBe('The blue doors');
 });
 
+test('fills in the location of the device when asked', async () => {
+  global.fetch = jest.fn(async () => reply({ features: [place] }));
+  const getCurrentPosition = jest.fn((onSuccess, onError) => onError(new Error('denied')));
+  Object.defineProperty(navigator, 'geolocation', { value: { getCurrentPosition }, configurable: true });
+  renderAs(null, <SharePage />);
+  expect(getCurrentPosition).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByText('Use my location'));
+  await screen.findByText(/We could not get your location/);
+
+  getCurrentPosition.mockImplementation((onSuccess) => onSuccess({ coords: { latitude: 60.4, longitude: 5.3 } }));
+  fireEvent.click(screen.getByText('Use my location'));
+  await screen.findByText('Chosen location: 1');
+  expect(screen.getByLabelText('Country').value).toBe('Norway');
+  expect(screen.getByLabelText('City (Optional)').value).toBe('Bergen');
+  expect(screen.getByLabelText('Address or Place Name (Optional)').value).toBe('Bryggen');
+});
+
 test('an owner edits a post', async () => {
   let sent;
   global.fetch = jest.fn(async (url, { method, body }) => {
@@ -85,8 +102,8 @@ test('an owner edits a post', async () => {
     return reply({ post });
   });
   renderAs({ alias: 'Traveler-5' }, <SharePage isEdit />);
-  expect((await screen.findByLabelText('Post Title')).value).toBe('My weekend');
-  type('Post Title', 'title', 'My long weekend');
+  expect((await screen.findByLabelText('Title')).value).toBe('My weekend');
+  type('Title', 'title', 'My long weekend');
   fireEvent.click(screen.getByLabelText('Remove photo 1'));
   fireEvent.click(screen.getByText('Save Changes'));
   await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/posts/1', { replace: true }));
@@ -99,5 +116,5 @@ test('other people cannot open the edit form', async () => {
   global.fetch = jest.fn(async () => reply({ post: { ...post, isMine: false } }));
   renderAs({ alias: 'Traveler-6' }, <SharePage isEdit />);
   await screen.findByText('Only the person who wrote this can edit it.');
-  expect(screen.queryByLabelText('Post Title')).toBeNull();
+  expect(screen.queryByLabelText('Title')).toBeNull();
 });

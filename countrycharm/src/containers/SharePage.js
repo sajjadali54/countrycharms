@@ -30,8 +30,8 @@ function NewPost() {
 
   return (
     <>
-      <h1 className="h2">Share your experience</h1>
-      <p className="text-muted mb-4">Tell others about somewhere worth the trip, or somewhere to avoid.</p>
+      <h1 className="h3 mb-1">Share your experience</h1>
+      <p className="text-muted mb-3">Tell others about somewhere worth the trip, or somewhere to avoid.</p>
       <AddPost user={user} isGuest={!user && !isChecking} onSave={handleSave} onCancel={() => navigate('/')} />
     </>
   );
@@ -62,8 +62,8 @@ function EditPost() {
 
   return (
     <>
-      <h1 className="h2">Edit your experience</h1>
-      <p className="text-muted mb-4">Readers will see that it was edited.</p>
+      <h1 className="h3 mb-1">Edit your experience</h1>
+      <p className="text-muted mb-3">Readers will see that it was edited.</p>
       {error && <Alert variant="danger">{error}</Alert>}
       {!post && !error && <div className="text-center py-5"><Spinner role="status" aria-label="Loading post" /></div>}
       {post && <AddPost post={post} user={user} onSave={handleSave} onCancel={() => navigate(-1)} />}
@@ -83,7 +83,7 @@ function SharePage({ isEdit = false }) {
   return (
     <div className="app-container">
       <Header />
-      <main className="container flex-grow-1 account-page">
+      <main className="container flex-grow-1 account-page share-page">
         {isEdit ? <RequireLogin><EditPost /></RequireLogin> : <NewPost />}
       </main>
       <Footer />

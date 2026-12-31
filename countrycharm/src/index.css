@@ -119,16 +119,7 @@ h3,
   box-shadow: 0 0 0 3px rgba(31, 77, 58, 0.18);
 }
 
-.form-section {
-  margin-bottom: 2rem;
-}
-
-.form-section-title {
-  margin-bottom: 1rem;
-  font-size: 1.1rem;
-}
-
-/* Category choices, shared by the share and filter forms */
+/* Category choices, in the filter dialog */
 .category-options {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));

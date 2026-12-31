@@ -44,7 +44,7 @@ These accounts exist only in your own local copy.
 - **Stories:** search, filters, photo uploads and a shareable page for each story
 - **Ratings:** 1 to 5 stars and "Would you go again?"
 - **Sorting:** newest, most trusted or most discussed
-- **Locations:** address suggestions on a map while you type, a pin you can drag, and a Google Maps link (no API keys needed)
+- **Locations:** address suggestions on a map while you type, a pin you can drag, "Use my location", and a Google Maps link (no API keys needed)
 - **Photos:** up to five per story, with a full-size viewer
 - **Saved stories:** a private list for your next trip
 - **Reactions:** members vote on whether a review is accurate; doubtful reviews are labelled "Disputed by readers", never removed
@@ -70,7 +70,7 @@ Some decisions worth a look:
 - Deleting a comment that has replies erases its text but keeps other people's replies.
 - "Most trusted" uses the Wilson score, so a few lucky votes cannot beat many good ones.
 
-Maps use [OpenStreetMap](https://www.openstreetmap.org/copyright) data, with address search by [Photon](https://photon.komoot.io). Addresses typed in the form are sent to Photon. Without internet access, everything else still works.
+Maps use [OpenStreetMap](https://www.openstreetmap.org/copyright) data, with address search by [Photon](https://photon.komoot.io). Location details entered in the form, and your position if you choose "Use my location", are sent to Photon. Without internet access, everything else still works.
 
 ## Develop without Docker
 

@@ -17,8 +17,8 @@ export function Stars({ rating, size = 14 }) {
 // Real radio buttons under the stars, so the arrow keys and screen readers work
 export function StarInput({ value, onChange, error }) {
   return (
-    <fieldset className="mb-3">
-      <legend className="form-label fs-6">Your Rating</legend>
+    <fieldset>
+      <legend>Your rating</legend>
       <div className="stars star-input">
         {VALUES.map((stars) => (
           <label key={stars}>
@@ -30,7 +30,7 @@ export function StarInput({ value, onChange, error }) {
               onChange={() => onChange(stars)}
               className={`visually-hidden ${error ? 'is-invalid' : ''}`}
             />
-            <StarFill size={30} className={stars <= value ? 'filled' : ''} aria-hidden="true" />
+            <StarFill size={22} className={stars <= value ? 'filled' : ''} aria-hidden="true" />
             <span className="visually-hidden">{stars} {stars === 1 ? 'star' : 'stars'}</span>
           </label>
         ))}

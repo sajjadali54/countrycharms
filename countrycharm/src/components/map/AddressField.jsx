@@ -1,7 +1,7 @@
 import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { Button, Form } from 'react-bootstrap';
-import { Map as MapIcon } from 'react-bootstrap-icons';
-import { searchPlaces } from '../../data/places';
+import { Crosshair } from 'react-bootstrap-icons';
+import { getPlaceAt, searchPlaces } from '../../data/places';
 import './map.css';
 
 // The map library is downloaded only when a map is needed
@@ -10,11 +10,18 @@ const LocationMap = lazy(() => import('./LocationMap'));
 const MIN_LENGTH = 3;
 const PAUSE = 400;
 
+const getDevicePosition = () =>
+  new Promise((resolve, reject) => {
+    if (!navigator.geolocation) reject(new Error('Not supported'));
+    else navigator.geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy: true, timeout: 10000 });
+  });
+
 // An address input that suggests places on a map. Picking one is optional.
 function AddressField({ address, city, country, location, error, onChange, onPick, onMove, onRemovePin }) {
   const [isSearching, setIsSearching] = useState(false);
   const [places, setPlaces] = useState([]);
   const [message, setMessage] = useState('');
+  const [isLocating, setIsLocating] = useState(false);
 
   useEffect(() => {
     setMessage('');
@@ -51,6 +58,22 @@ function AddressField({ address, city, country, location, error, onChange, onPic
     onPick(place);
   };
 
+  // Runs only when someone asks for it; the browser then asks for permission too
+  const handleLocate = async () => {
+    setIsSearching(false);
+    setIsLocating(true);
+    setMessage('');
+    try {
+      const { coords } = await getDevicePosition();
+      const here = { lat: coords.latitude, lng: coords.longitude };
+      // Without the address search, the pin alone is still useful
+      onPick(await getPlaceAt(here).catch(() => ({ address, location: here })));
+    } catch {
+      setMessage('We could not get your location. Allow it in your browser, or type the address.');
+    }
+    setIsLocating(false);
+  };
+
   const hasOptions = !location && places.length > 0;
   const pins = location
     ? [{ ...location, title: address }]
@@ -59,10 +82,12 @@ function AddressField({ address, city, country, location, error, onChange, onPic
   return (
     <>
       <Form.Group controlId="postAddress">
-        <Form.Label className="d-flex align-items-center gap-2">
-          <MapIcon size={16} />
-          Address or Place Name (Optional)
-        </Form.Label>
+        <div className="d-flex justify-content-between align-items-baseline gap-2">
+          <Form.Label>Address or Place Name (Optional)</Form.Label>
+          <Button variant="link" size="sm" className="flex-shrink-0 p-0" onClick={handleLocate} disabled={isLocating}>
+            <Crosshair size={13} aria-hidden="true" /> {isLocating ? 'Locating...' : 'Use my location'}
+          </Button>
+        </div>
         <Form.Control
           name="address"
           value={address}
@@ -75,12 +100,12 @@ function AddressField({ address, city, country, location, error, onChange, onPic
         />
         <Form.Control.Feedback type="invalid">{error}</Form.Control.Feedback>
         <Form.Text id="addressHelp">
-          Suggestions come from OpenStreetMap, so the location you type here is sent to its search service (Photon).
+          To find it on the map, your location details are sent to Photon, an OpenStreetMap search service.
         </Form.Text>
       </Form.Group>
 
       <div aria-live="polite">
-        {hasOptions && <p className="mt-3 mb-0 fw-semibold">Is it one of these? Choose from the list or the map.</p>}
+        {hasOptions && <p className="mt-2 mb-0 small fw-semibold">Is it one of these? Choose from the list or the map.</p>}
         {message && <p className="text-muted small mt-2 mb-0">{message}</p>}
       </div>
 
@@ -103,7 +128,7 @@ function AddressField({ address, city, country, location, error, onChange, onPic
       )}
 
       {pins.length > 0 && (
-        <div className={location ? 'mt-3' : ''}>
+        <div className={location ? 'mt-2' : ''}>
           <Suspense fallback={<div className="location-map" />}>
             <LocationMap
               pins={pins}

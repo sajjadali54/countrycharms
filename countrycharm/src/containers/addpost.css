@@ -1,30 +1,141 @@
-/* Photo drop area */
-.image-upload {
+/* One compact card. The sizes here apply only to the share form. */
+.account-page.share-page {
+  max-width: 720px;
+  padding-top: 1.5rem;
+}
+
+.panel.share-form {
+  padding: clamp(1rem, 3vw, 1.5rem);
+}
+
+.share-form .form-label,
+.share-form legend {
+  margin-bottom: 0.3rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.share-form .form-control,
+.share-form .form-select {
+  padding-top: 0.45rem;
+  padding-bottom: 0.45rem;
+  padding-left: 0.8rem;
+  border-radius: 10px;
+}
+
+.share-form .form-text {
+  font-size: 0.8rem;
+}
+
+.share-form .location-map {
+  height: 190px;
+}
+
+/* Type, stars and "go again" side by side */
+.share-choices {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  margin-bottom: 1rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--cc-line);
+}
+
+.choice-pills {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.choice-pills button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.8rem;
+  border: 1px solid var(--cc-line);
+  border-radius: 999px;
+  background: var(--cc-surface);
+  color: var(--cc-ink);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.choice-pills button:hover {
+  border-color: var(--cc-green);
+}
+
+.choice-pills button[aria-pressed='true'] {
+  border-color: var(--cc-green);
+  background: var(--cc-green);
+  color: #fff;
+}
+
+/* Small photo tiles, ending with one that adds more */
+.photo-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin: 0 0 0.25rem;
+  padding: 0;
+  list-style: none;
+}
+
+.photo-list li {
   position: relative;
+  width: 76px;
+  height: 76px;
+}
+
+.photo-list img {
+  width: 100%;
+  height: 100%;
+  border-radius: 10px;
+  object-fit: cover;
+}
+
+.photo-list button {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 2px solid var(--cc-surface);
+  border-radius: 50%;
+  background: var(--cc-ink);
+  color: #fff;
+}
+
+.photo-list span {
+  position: absolute;
+  bottom: 4px;
+  left: 4px;
+  padding: 0 0.4rem;
+  border-radius: 999px;
+  background: var(--cc-green);
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+.photo-list .photo-add {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.35rem;
-  padding: 1.75rem 1rem;
+  justify-content: center;
   border: 2px dashed #8b958d;
-  border-radius: 14px;
-  background: var(--cc-cream);
+  border-radius: 10px;
   color: var(--cc-muted);
-  text-align: center;
-  transition: border-color 0.2s ease, background-color 0.2s ease;
 }
 
-.image-upload strong {
-  color: var(--cc-ink);
-}
-
-.image-upload:hover,
-.image-upload:focus-within {
+.photo-add:hover,
+.photo-add:focus-within {
   border-color: var(--cc-green);
   background: var(--cc-green-soft);
 }
 
-.image-upload input {
+.photo-add input {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -33,49 +144,12 @@
   cursor: pointer;
 }
 
-/* Chosen photos */
-.photo-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
-  gap: 0.75rem;
-  margin: 0 0 0.75rem;
-  padding: 0;
-  list-style: none;
-}
-
-.photo-list li {
-  position: relative;
-}
-
-.photo-list img {
-  width: 100%;
-  aspect-ratio: 1;
-  border-radius: 12px;
-  object-fit: cover;
-}
-
-.photo-list button {
-  position: absolute;
-  top: 0.35rem;
-  right: 0.35rem;
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border: 0;
-  border-radius: 50%;
-  background: rgba(12, 28, 21, 0.8);
-  color: #fff;
-}
-
-.photo-list span {
-  position: absolute;
-  bottom: 0.4rem;
-  left: 0.4rem;
-  padding: 0.1rem 0.55rem;
-  border-radius: 999px;
-  background: var(--cc-green);
-  color: #fff;
-  font-size: 0.75rem;
-  font-weight: 600;
+.share-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--cc-line);
 }
