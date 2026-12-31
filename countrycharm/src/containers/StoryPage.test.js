@@ -1,53 +1,81 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import { AuthContext } from '../components/AuthContext';
 import StoryPage from './StoryPage';
 
-const post = { id: 1, title: 'A quiet valley', body: 'First.\nSecond.', category: 'Place', country: 'India', city: 'Agra', name: 'Sam', image: '', createdAt: '2025-01-01' };
-const comment = (id, body) => ({ id, name: 'Asha', body, createdAt: '2025-01-02' });
+const post = { id: 1, title: 'A quiet valley', body: 'First.\nSecond.', category: 'Place', country: 'India', city: 'Agra', name: 'Sam', image: '', disputed: false, createdAt: '2025-01-01' };
+const comment = (id, body) => ({ id, name: 'Asha', body, createdAt: '2025-01-02', isAuthor: false, replies: [] });
 const reply = (data, status = 200) => ({ ok: status < 400, status, json: async () => data });
+
+const renderAs = (user) =>
+  render(<AuthContext.Provider value={{ user, isChecking: false }}><StoryPage /></AuthContext.Provider>);
 
 beforeEach(() => {
   window.scrollTo = jest.fn();
-});
-
-test('shows a story and lets visitors react, comment, page and report', async () => {
   global.fetch = jest.fn(async (url, { method, body }) => {
     if (url.endsWith('/reaction')) {
       const { value } = JSON.parse(body);
-      return reply({ likes: value ? 4 : 3, dislikes: 1, mine: value });
+      return value === 'dislike'
+        ? reply({ likes: 2, dislikes: 3, mine: value, disputed: true })
+        : reply({ likes: value ? 3 : 2, dislikes: 2, mine: value, disputed: false });
     }
     if (url.endsWith('/report')) return reply(null, 204);
-    if (method === 'POST') return reply(comment('c9', JSON.parse(body).body), 201);
+    if (method === 'POST') {
+      const sent = JSON.parse(body);
+      return reply({ ...comment(`new-${sent.body}`, sent.body), isAuthor: Boolean(sent.parentId) }, 201);
+    }
     if (url.includes('before=c1')) return reply({ comments: [comment('c0', 'Oldest')], hasMore: false, count: 3 });
     if (url.includes('/comments')) return reply({ comments: [comment('c1', 'Loved it')], hasMore: true, count: 2 });
-    return reply({ post, reactions: { likes: 3, dislikes: 1, mine: null }, related: [{ ...post, id: 2, title: 'Nearby lake' }] });
+    return reply({ post, reactions: { likes: 2, dislikes: 2, mine: null }, related: [{ ...post, id: 2, title: 'Nearby lake' }] });
   });
+});
 
-  render(<StoryPage />);
+test('guests can read everything but must log in to take part', async () => {
+  renderAs(null);
   await screen.findByRole('heading', { name: 'A quiet valley' });
+  await screen.findByText('Loved it');
   expect(document.title).toBe('A quiet valley · Country Charm');
   expect(screen.getByRole('link', { name: 'Nearby lake' }).getAttribute('href')).toBe('/posts/2');
+  expect(screen.getByRole('button', { name: /^Accurate/ }).disabled).toBe(true);
+  screen.getByText('Log in to have your say');
+  expect(screen.queryByLabelText('Add a comment')).toBeNull();
+  expect(screen.queryByText('Reply')).toBeNull();
+});
 
-  screen.getByText('75% of 4 readers say yes');
+test('members can react, and see when a story becomes disputed', async () => {
+  renderAs({ alias: 'Traveler-1' });
+  await screen.findByText('50% of 4 readers say yes');
   fireEvent.click(screen.getByRole('button', { name: /^Accurate/ }));
-  await screen.findByText('80% of 5 readers say yes');
+  await screen.findByText('60% of 5 readers say yes');
   expect(screen.getByRole('button', { name: /^Accurate/ }).getAttribute('aria-pressed')).toBe('true');
   fireEvent.click(screen.getByRole('button', { name: /^Accurate/ }));
-  await screen.findByText('75% of 4 readers say yes');
+  await screen.findByText('50% of 4 readers say yes');
+  expect(screen.queryByText('Disputed by readers.')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: /^Not accurate/ }));
+  await screen.findByText('Disputed by readers.');
+});
 
+test('members can comment, reply, load more and report', async () => {
+  renderAs({ alias: 'Traveler-1' });
   await screen.findByText('Loved it');
   fireEvent.change(screen.getByLabelText('Add a comment'), { target: { value: 'So true' } });
   fireEvent.click(screen.getByText('Post comment'));
   await screen.findByText('Comments (3)');
-  screen.getByText('So true');
-  fireEvent.click(await screen.findByText('Show older comments'));
-  await screen.findByText('Oldest');
 
+  fireEvent.click(screen.getAllByText('Reply')[1]);
+  fireEvent.change(screen.getByLabelText('Reply to Asha', { selector: 'textarea' }), { target: { value: 'Thanks!' } });
+  fireEvent.click(screen.getByText('Post reply'));
+  await screen.findByText('Comments (4)');
+  expect(document.querySelector('.comment-replies').textContent).toContain('Thanks!');
+  screen.getByText('Author');
+
+  fireEvent.click(screen.getByText('Show older comments'));
+  await screen.findByText('Oldest');
   fireEvent.click(screen.getAllByText('Report')[0]);
   await screen.findByText('Reported. Thank you.');
 });
 
 test('explains when a story does not exist', async () => {
   global.fetch = jest.fn(async () => reply({ error: 'Post not found' }, 404));
-  render(<StoryPage />);
+  renderAs(null);
   await screen.findByText('Story not found');
 });

@@ -8,25 +8,32 @@ const getPagination = require("../utils/pagination");
 
 const { STATUSES, statusFilter } = Post;
 const DECISIONS = ["approved", "rejected", "changes_requested"];
+// The queue has one tab per status, plus published posts that readers dispute.
+const POST_QUERIES = {
+  ...Object.fromEntries(STATUSES.map((status) => [status, { status: statusFilter(status) }])),
+  disputed: { status: statusFilter("approved"), disputed: true },
+};
 
 const router = express.Router();
 router.use(requireModerator);
 
 router.get("/posts", async (req, res) => {
   const status = req.query.status || "pending";
-  if (!STATUSES.includes(status)) return res.status(400).json({ error: "Invalid status" });
+  if (!Object.hasOwn(POST_QUERIES, status)) return res.status(400).json({ error: "Invalid status" });
 
   const { page, limit, skip } = getPagination(req.query, 10);
+  const names = Object.keys(POST_QUERIES);
   const [posts, totals] = await Promise.all([
-    Post.find({ status: statusFilter(status) })
+    Post.find(POST_QUERIES[status])
       .sort({ createdAt: status === "pending" ? 1 : -1 }) // Longest-waiting first
       .skip(skip)
       .limit(limit)
       .populate("moderationHistory.reviewedBy", "email")
+      .populate("owner", "alias email")
       .lean(),
-    Promise.all(STATUSES.map((name) => Post.countDocuments({ status: statusFilter(name) }))),
+    Promise.all(names.map((name) => Post.countDocuments(POST_QUERIES[name]))),
   ]);
-  const counts = Object.fromEntries(STATUSES.map((name, index) => [name, totals[index]]));
+  const counts = Object.fromEntries(names.map((name, index) => [name, totals[index]]));
   res.json({ posts, counts, count: counts[status], page, limit });
 });
 

@@ -63,13 +63,22 @@ async function checkImageContent(req, _res, next) {
   next();
 }
 
-async function removeUploadedFile(req) {
-  if (!req.file) return;
+async function removeFile(filePath) {
   try {
-    await fs.promises.unlink(req.file.path);
+    await fs.promises.unlink(filePath);
   } catch (error) {
     if (error.code !== "ENOENT") console.error("Failed to remove uploaded file:", error);
   }
 }
 
-module.exports = { upload, uploadDir, checkImageContent, removeUploadedFile };
+async function removeUploadedFile(req) {
+  if (!req.file) return;
+  await removeFile(req.file.path);
+}
+
+// Deletes the file behind a stored image path such as "/uploads/abc.png".
+async function removeStoredImage(image) {
+  if (image?.startsWith("/uploads/")) await removeFile(path.join(uploadDir, path.basename(image)));
+}
+
+module.exports = { upload, uploadDir, checkImageContent, removeUploadedFile, removeStoredImage };

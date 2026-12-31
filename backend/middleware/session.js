@@ -8,7 +8,8 @@ const SESSION_COOKIE = "countrycharm.sid";
 const cookieOptions = {
   httpOnly: true, // JavaScript cannot read the cookie
   sameSite: "lax", // Other sites cannot send it with their POST or PATCH requests
-  secure: isProduction, // HTTPS only in production
+  // HTTPS only in production. Docker runs on http://localhost, so it leaves NODE_ENV unset.
+  secure: isProduction,
   maxAge: 8 * 60 * 60 * 1000,
 };
 
@@ -28,7 +29,10 @@ function createSessionMiddleware() {
     resave: false,
     saveUninitialized: false, // Visitors who never log in get no cookie
     cookie: cookieOptions,
-    store: MongoStore.create({ client: mongoose.connection.getClient() }),
+    store: MongoStore.create({
+      client: mongoose.connection.getClient(),
+      touchAfter: 60 * 60, // Refresh the expiry at most once an hour, not on every request
+    }),
   });
 }
 

@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { HandThumbsDown, HandThumbsDownFill, HandThumbsUp, HandThumbsUpFill } from 'react-bootstrap-icons';
+import { useAuth } from '../AuthContext';
+import LoginLink from '../LoginLink';
 import { react } from '../../data/story';
 
 const OPTIONS = [
@@ -7,8 +9,8 @@ const OPTIONS = [
   { value: 'dislike', count: 'dislikes', label: 'Not accurate', Icon: HandThumbsDown, ActiveIcon: HandThumbsDownFill },
 ];
 
-function Reactions({ postId, initial }) {
-  const [reactions, setReactions] = useState(initial);
+function Reactions({ postId, reactions, onChange }) {
+  const { user } = useAuth();
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState('');
   const total = reactions.likes + reactions.dislikes;
@@ -19,7 +21,7 @@ function Reactions({ postId, initial }) {
     setError('');
     try {
       // Choosing the same answer again removes it
-      setReactions(await react(postId, reactions.mine === value ? null : value));
+      onChange(await react(postId, reactions.mine === value ? null : value));
     } catch (err) {
       setError(err.message);
     }
@@ -46,6 +48,7 @@ function Reactions({ postId, initial }) {
               type="button"
               className={`btn ${isActive ? 'btn-primary' : 'btn-quiet'} d-flex align-items-center gap-2`}
               aria-pressed={isActive}
+              disabled={!user}
               onClick={() => handleClick(value)}
             >
               <ShownIcon size={18} aria-hidden="true" />
@@ -54,6 +57,7 @@ function Reactions({ postId, initial }) {
           );
         })}
       </div>
+      {!user && <p className="mb-0 w-100"><LoginLink>Log in to have your say</LoginLink></p>}
       {error && <p className="text-danger mb-0 w-100" role="alert">{error}</p>}
     </section>
   );

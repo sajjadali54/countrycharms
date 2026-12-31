@@ -11,8 +11,10 @@ Country Charm is a React travel/community project originally created during unde
 - MongoDB persistence
 - Redis caching
 - Local image uploads
-- A public post-sharing workflow
-- Future moderation, comments, account ownership, security, Docker, and UI improvements
+- Accounts, moderation, reactions and comments
+- A one-command local setup with Docker Compose
+
+It is a portfolio project that people run locally. It will not be deployed.
 
 The project should remain understandable to a junior/full-stack developer and demonstrate practical backend concepts without unnecessary complexity.
 
@@ -29,6 +31,8 @@ Important folders:
 ```text
 countrycharm/       React frontend
 backend/            Express/MongoDB/Redis API
+docker-compose.yml  Runs everything locally
+README.md           For visitors: setup, demo accounts and features
 CLAUDE.md           This project handoff file
 ```
 
@@ -48,7 +52,6 @@ Main technologies:
 - React Scripts 5
 - React Router DOM
 - React Bootstrap / Bootstrap
-- Material UI
 - React Toastify
 - Class components and function components mixed together
 
@@ -65,7 +68,8 @@ Main frontend behavior:
 - Posts without a photo (or with a broken one) show a drawn SVG scene from `PostArt.jsx`
 - Design: colours, fonts, radii and shadows are CSS variables in `src/index.css`, which also themes Bootstrap. Reuse those variables instead of new hard-coded colours.
 - Fonts (Fraunces for headings, DM Sans for text) are self-hosted through Fontsource
-- `/moderation` (loaded only when opened) has the moderator login and review queue
+- `/login`, `/account` (own posts), and `/moderation`, which needs a moderator account
+- `AuthContext.js` holds the logged-in user. Page guards are only for convenience; the API does the real checks
 
 Important frontend files:
 
@@ -76,12 +80,16 @@ countrycharm/src/containers/App.js            public page and filter state
 countrycharm/src/containers/AddPost.js
 countrycharm/src/containers/SearchPost.js
 countrycharm/src/containers/StoryPage.js
+countrycharm/src/containers/LoginPage.js
+countrycharm/src/containers/AccountPage.js
 countrycharm/src/containers/Moderation.js
 countrycharm/src/containers/CommentQueue.js   reported comments, used by Moderation.js
 countrycharm/src/data/api.js                  shared fetch helper and image URLs
 countrycharm/src/data/posts.js
+countrycharm/src/data/account.js
 countrycharm/src/data/story.js
 countrycharm/src/data/moderation.js
+countrycharm/src/components/AuthContext.js
 countrycharm/src/components/hero/              hero with keyword search
 countrycharm/src/components/post/
 countrycharm/src/components/story/            reactions and comments
@@ -110,10 +118,11 @@ Structure:
 ```text
 backend/server.js             connects to MongoDB and Redis, then starts the app
 backend/app.js                middleware, routes and error handling
-backend/routes/               posts, discussion (reactions, comments), auth, moderation
-backend/middleware/           upload, session, visitor, auth (requireModerator)
+backend/routes/               posts, discussion (reactions, comments), auth, account, moderation
+backend/middleware/           upload, session, auth (loadUser, requireUser, requireModerator)
 backend/models/               Post, Comment, Reaction, User
 backend/utils/                cache, pagination, password, validatePost
+backend/data/                 sample stories and demo accounts
 backend/scripts/create-admin.js
 backend/test/api.test.js
 ```
@@ -124,15 +133,19 @@ API:
 GET   /api/health
 GET   /api/posts                          approved posts only
 GET   /api/posts/:id                      { post, reactions, related }
-PUT   /api/posts/:id/reaction             { value: "like" / "dislike" / null }
+PUT   /api/posts/:id/reaction             { value: "like" / "dislike" / null } (accounts)
 GET   /api/posts/:id/comments             ?before=<last comment id>
-POST  /api/posts/:id/comments             { name, body }
-POST  /api/comments/:id/report
+POST  /api/posts/:id/comments             { body, parentId? } (accounts)
+POST  /api/comments/:id/report            (accounts)
 POST  /api/posts                          submit a post; returns id, title, status
+POST  /api/auth/register
 POST  /api/auth/login
 GET   /api/auth/me
 POST  /api/auth/logout
-GET   /api/moderation/posts               ?status=pending&page=1&limit=10 (moderators)
+GET   /api/account/posts                  own posts with status and note
+PUT   /api/account/posts/:id              edit; goes back to pending
+DELETE /api/account/posts/:id
+GET   /api/moderation/posts               ?status=pending&page=1&limit=10 (moderators; status can also be "disputed")
 PATCH /api/moderation/posts/:id/status    { status, note } (moderators)
 GET   /api/moderation/comments            ?filter=reported / hidden / visible (moderators)
 PATCH /api/moderation/comments/:id/status { status: "visible" / "hidden" } (moderators)
@@ -145,15 +158,16 @@ Moderation:
 - New posts are always `pending`. Decisions: `approved`, `rejected`, `changes_requested`.
 - A note is required unless approving. Each decision is added to `moderationHistory`.
 - Posts with no `status` predate moderation and count as approved (`statusFilter` in `models/Post.js`).
-- Submitters cannot see decisions or notes yet. That needs accounts.
+- Members see the status and latest note under "My posts". Guests can submit posts but cannot track them.
 
 Reactions and comments:
 
 - Reactions answer "Was this review accurate?": `like` means accurate, `dislike` means not accurate.
-- One reaction per visitor per post, using a random HttpOnly cookie. Clearing cookies allows another vote until accounts exist.
-- Comments are anonymous, plain text and append-only. They appear at once; visitors can report them and moderators hide them (never delete).
-- Setting a reported comment to `visible` clears its reports.
-- Original-poster labels are not possible until accounts exist.
+- Reactions, comments, replies and reports need an account. Reading and submitting posts do not.
+- One reaction per account per post, enforced by a unique index. Authors cannot rate their own post.
+- A post with 5+ votes and 60%+ "not accurate" is labelled "Disputed by readers" (`utils/publicPosts.js`). It is never hidden automatically.
+- Comments are plain text and append-only, and show the alias of the writer. Replies are one level deep.
+- Moderators hide comments instead of deleting them; hiding a comment hides its replies. Setting a reported comment to `visible` clears its reports.
 
 Validation:
 
@@ -178,7 +192,7 @@ Local setup:
 cd backend
 Copy-Item .env.example .env
 npm install
-npm run seed            # deletes existing posts, comments and reactions, then adds 100 from DummyJSON
+npm run seed            # replaces all posts, comments and reactions with the sample stories
 npm run create-admin
 npm start
 ```
@@ -191,12 +205,14 @@ npm start
 
 Environment variables: `PORT`, `MONGODB_URI`, `REDIS_URL`, `CORS_ORIGINS`, `REDIS_CACHE_TTL`, `SESSION_SECRET`, and optionally `UPLOAD_DIR`.
 
+Docker: `docker compose up --build` serves everything at `http://localhost:3000`. nginx serves React and passes `/api` and `/uploads` to the API. `DEMO_DATA=true` adds sample stories and demo accounts only when the database is empty. `NODE_ENV` is left unset there because production mode needs HTTPS cookies.
+
 Tests: `npm test` in `backend` (needs MongoDB; uses its own `countrycharm_test` database) and in `countrycharm`.
 
 ## Current known behavior and constraints
 
 - Anyone can submit a post; only moderators can publish it.
-- There is no public registration, and no post edit/delete API.
+- Anyone can register as a normal user. There is no email verification or password reset.
 - Visitor and login cookies need the frontend and API on the same site in production (for example, two subdomains).
 - Static hosts such as GitHub Pages need a fallback to `index.html` for `/posts/:id` and `/moderation` links.
 - Admins are created with `npm run create-admin`.
@@ -405,99 +421,9 @@ Suggested security work:
 - Error logging without sensitive data
 - Automated security tests
 
-## Docker future direction
-
-Goal:
-
-- A user can run the project with Docker/Compose without manually installing MongoDB or Redis.
-- Docker Compose should start:
-
-```text
-MongoDB
-Redis
-Express API
-React frontend
-```
-
-Suggested development Compose services:
-
-```text
-mongo
-redis
-api
-frontend
-```
-
-Suggested MongoDB service:
-
-```text
-mongo:7
-```
-
-Suggested Redis service:
-
-```text
-redis:7-alpine
-```
-
-Suggested volumes:
-
-```text
-mongo_data
-redis_data
-backend_uploads
-```
-
-Suggested network:
-
-```text
-countrycharm_network
-```
-
-Suggested environment:
-
-```text
-MONGODB_URI=mongodb://mongo:27017/countrycharm
-REDIS_URL=redis://redis:6379
-REACT_APP_API_URL=http://localhost:5000/api
-CORS_ORIGINS=http://localhost:3000
-```
-
-Docker behavior:
-
-- MongoDB data persists through a named volume.
-- Redis data persists optionally through a named volume.
-- Local uploads persist through a named volume.
-- API container depends on MongoDB and Redis.
-- Frontend container can run React development server or an Nginx production build.
-- One command should start the full stack:
-
-```powershell
-docker compose up --build
-```
-
-- One command should stop it:
-
-```powershell
-docker compose down
-```
-
-- A reset command can remove volumes:
-
-```powershell
-docker compose down -v
-```
-
-For portfolio demonstration:
-
-- Include a short README section with Docker setup.
-- Include screenshots or a short demo video.
-- Explain that Docker Compose replaces manual MongoDB/Redis installation.
-- Explain that production cloud storage would replace local uploads.
-
 ## Suggested future implementation order
 
-Steps 1-3 (moderation, submit confirmation, moderator login) are done. Steps 7-8 are done except comment replies.
+Steps 1-11 are done, except CSRF tokens (the CORS allowlist and SameSite cookies cover this). Steps 12-13 are not planned, because the project is not being deployed.
 
 1. Add moderation status and admin/moderator queue.
 2. Add public submit confirmation and pending review status.

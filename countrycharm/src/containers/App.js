@@ -9,6 +9,7 @@ import ErrorBoundry from "../components/ErrorBoundry";
 import Pagination from "../components/pagination";
 import { addPost, fetchPosts, NO_FILTERS, PAGE_SIZE, readParams, writeParams } from "./../data/posts";
 import { ALL, FOOD, HOTEL, PLACE } from "../data/utils";
+import { useAuth } from "../components/AuthContext";
 import Footer from "../components/Footer";
 import Header from "../components/header/Header";
 import Hero from "../components/hero/Hero";
@@ -126,7 +127,9 @@ class App extends Component {
   handleAdd = async (postData) => {
     await addPost(postData);
     this.setState({ showAddPost: false });
-    toast.success('Thank you! Your post will appear once a moderator approves it.', {
+    toast.success(this.props.user
+      ? 'Thank you! Follow its review under "My posts".'
+      : 'Thank you! Your post will appear once a moderator approves it.', {
       autoClose: 6000,
     });
   };
@@ -266,6 +269,7 @@ class App extends Component {
 
           <AddPost
             trigger={showAddPost}
+            user={this.props.user}
             addButtonClick={this.handleAdd}
             onClose={this.handleAddPost}
           />
@@ -288,7 +292,8 @@ function AppPage() {
   const [params, setParams] = useSearchParams();
   const isBack = useNavigationType() === "POP";
   const openShareForm = Boolean(useLocation().state?.share);
-  return <App params={params} setParams={setParams} isBack={isBack} openShareForm={openShareForm} />;
+  const { user } = useAuth();
+  return <App user={user} params={params} setParams={setParams} isBack={isBack} openShareForm={openShareForm} />;
 }
 
 export default AppPage;

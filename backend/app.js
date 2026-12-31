@@ -1,11 +1,12 @@
 const express = require("express");
-const cookieParser = require("cookie-parser");
 const cors = require("cors");
 const fs = require("fs");
 const helmet = require("helmet");
 const mongoose = require("mongoose");
+const { loadUser } = require("./middleware/auth");
 const { createSessionMiddleware } = require("./middleware/session");
 const { uploadDir } = require("./middleware/upload");
+const accountRouter = require("./routes/account");
 const authRouter = require("./routes/auth");
 const discussionRouter = require("./routes/discussion");
 const moderationRouter = require("./routes/moderation");
@@ -49,17 +50,16 @@ function createApp({ redis } = {}) {
       redis: redis?.isReady ? "connected" : "disconnected",
     });
   });
-  app.use(cookieParser());
-  app.use("/api/posts", postsRouter);
-
-  // Only these routes need a login, so public pages skip the session lookup.
-  const session = createSessionMiddleware();
+  // Visitors who are not logged in have no cookie, so this costs them no database lookup.
+  app.use("/api", createSessionMiddleware(), loadUser);
   const noStore = (_req, res, next) => {
     res.set("Cache-Control", "no-store");
     next();
   };
-  app.use("/api/auth", noStore, session, authRouter);
-  app.use("/api/moderation", noStore, session, moderationRouter);
+  app.use("/api/posts", postsRouter);
+  app.use("/api/auth", noStore, authRouter);
+  app.use("/api/account", noStore, accountRouter);
+  app.use("/api/moderation", noStore, moderationRouter);
   app.use("/api", discussionRouter);
 
   app.use((_req, res) => res.status(404).json({ error: "Not found" }));

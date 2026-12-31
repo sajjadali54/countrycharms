@@ -25,7 +25,7 @@ async function main() {
   await User.findOneAndUpdate(
     { email },
     { $set: { passwordHash: await hashPassword(password), role: "admin" } },
-    { upsert: true, runValidators: true }
+    { upsert: true, runValidators: true, setDefaultsOnInsert: true }
   );
   console.log(`Admin ready: ${email}`);
 }

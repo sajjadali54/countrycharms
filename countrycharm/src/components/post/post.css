@@ -69,6 +69,18 @@
   position: static;
 }
 
+.disputed-badge {
+  position: absolute;
+  right: 1rem;
+  bottom: 1rem;
+  padding: 0.35rem 0.8rem;
+  border-radius: 999px;
+  background: var(--cc-accent);
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
 .post-card-body {
   display: flex;
   flex: 1;

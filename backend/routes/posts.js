@@ -4,8 +4,7 @@ const Post = require("../models/Post");
 const { upload, checkImageContent, removeUploadedFile } = require("../middleware/upload");
 const { readCache, writeCache } = require("../utils/cache");
 const getPagination = require("../utils/pagination");
-const { getVisitorId } = require("../middleware/visitor");
-const { findPublicPost, getReactions } = require("../utils/publicPosts");
+const { findPublicPost, getReactions, toPublicPost } = require("../utils/publicPosts");
 const validatePost = require("../utils/validatePost");
 
 const router = express.Router();
@@ -71,15 +70,15 @@ router.get("/", async (req, res) => {
 router.get("/:id", async (req, res) => {
   const post = await findPublicPost(req.params.id);
   const [reactions, related] = await Promise.all([
-    getReactions(post._id, getVisitorId(req)),
+    getReactions(post._id, req.user?._id),
     Post.find({ country: post.country, id: { $ne: post.id }, status: Post.statusFilter("approved") })
       .select(Post.PUBLIC_FIELDS)
       .sort({ createdAt: -1, _id: -1 })
       .limit(3)
       .lean(),
   ]);
-  res.set("Cache-Control", "no-store"); // The response includes the visitor's own reaction
-  res.json({ post, reactions, related });
+  res.set("Cache-Control", "no-store"); // The response includes this reader's own reaction
+  res.json({ post: toPublicPost(post), reactions, related });
 });
 
 // New posts start as pending, so the public list and its cache do not change here.
@@ -94,6 +93,8 @@ router.post("/", createLimiter, upload.single("image"), checkImageContent, async
     const latest = await Post.findOne().sort({ id: -1 }).select("id").lean();
     const post = await Post.create({
       ...values,
+      name: req.body.name?.trim() ? values.name : req.user?.alias || "Anonymous",
+      owner: req.user?._id,
       id: (latest?.id || 0) + 1,
       image: req.file ? `/uploads/${req.file.filename}` : "",
     });

@@ -8,24 +8,31 @@ import "@fontsource-variable/dm-sans";
 import "@fontsource-variable/fraunces";
 import "./index.css";
 import App from "./containers/App";
+import { AuthProvider } from "./components/AuthContext";
 import reportWebVitals from "./reportWebVitals";
 
 // Each of these pages is downloaded only when someone opens it
 const Moderation = lazy(() => import("./containers/Moderation"));
 const StoryPage = lazy(() => import("./containers/StoryPage"));
+const LoginPage = lazy(() => import("./containers/LoginPage"));
+const AccountPage = lazy(() => import("./containers/AccountPage"));
 
 const root = ReactDOM.createRoot(document.getElementById("root"));
 root.render(
   <StrictMode>
     <BrowserRouter basename={process.env.PUBLIC_URL}>
-      <Suspense fallback={<p className="text-center py-5">Loading...</p>}>
-        <Routes>
-          <Route path="/" element={<App />} />
-          <Route path="/posts/:id" element={<StoryPage />} />
-          <Route path="/moderation" element={<Moderation />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </Suspense>
+      <AuthProvider>
+        <Suspense fallback={<p className="text-center py-5">Loading...</p>}>
+          <Routes>
+            <Route path="/" element={<App />} />
+            <Route path="/posts/:id" element={<StoryPage />} />
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/account" element={<AccountPage />} />
+            <Route path="/moderation" element={<Moderation />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </Suspense>
+      </AuthProvider>
     </BrowserRouter>
   </StrictMode>
 );

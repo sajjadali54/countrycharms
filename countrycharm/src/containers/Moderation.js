@@ -1,81 +1,21 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { Alert, Badge, Button, Card, Form, Nav, Spinner } from 'react-bootstrap';
 
 import CommentQueue from './CommentQueue';
+import { isModerator, useAuth } from '../components/AuthContext';
+import RequireLogin from '../components/RequireLogin';
+import Header from '../components/header/Header';
 import Pagination from '../components/pagination';
 import { getImageUrl } from '../data/api';
 import {
   fetchQueue,
-  getCurrentUser,
-  login,
-  logout,
   MODERATION_PAGE_SIZE,
   reviewPost,
 } from '../data/moderation';
-import { formatLocation } from '../data/utils';
-import '../components/header/Header.css';
+import { formatLocation, STATUS_LABELS } from '../data/utils';
 import './moderation.css';
 
-const STATUS_LABELS = {
-  pending: 'Pending',
-  approved: 'Approved',
-  changes_requested: 'Changes requested',
-  rejected: 'Rejected',
-};
-
-function LoginForm({ onLogin }) {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
-  const [isSubmitting, setIsSubmitting] = useState(false);
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setError('');
-    setIsSubmitting(true);
-    try {
-      onLogin(await login(email, password));
-    } catch (err) {
-      setError(err.message);
-      setIsSubmitting(false);
-    }
-  };
-
-  return (
-    <Card className="moderation-card moderation-login">
-      <Card.Body className="p-4">
-        <h1 className="h4 mb-3">Moderator login</h1>
-        {error && <Alert variant="danger">{error}</Alert>}
-        <Form onSubmit={handleSubmit}>
-          <Form.Group className="mb-3" controlId="loginEmail">
-            <Form.Label>Email</Form.Label>
-            <Form.Control
-              type="email"
-              autoComplete="username"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-            />
-          </Form.Group>
-          <Form.Group className="mb-4" controlId="loginPassword">
-            <Form.Label>Password</Form.Label>
-            <Form.Control
-              type="password"
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-            />
-          </Form.Group>
-          <Button type="submit" className="w-100" disabled={isSubmitting}>
-            {isSubmitting ? 'Logging in...' : 'Log in'}
-          </Button>
-        </Form>
-      </Card.Body>
-    </Card>
-  );
-}
+const TABS = { ...STATUS_LABELS, disputed: 'Disputed' };
 
 function ReviewCard({ post, onReview }) {
   const [note, setNote] = useState('');
@@ -108,7 +48,7 @@ function ReviewCard({ post, onReview }) {
         </div>
         <h2 className="h5">{post.title}</h2>
         <p className="text-muted small">
-          {post.name}{post.email && ` (${post.email})`} · {new Date(post.createdAt).toLocaleString()}
+          {post.name} ({post.owner?.email || post.email || 'guest'}) · {new Date(post.createdAt).toLocaleString()}
         </p>
         {post.image && (
           <img src={getImageUrl(post.image)} alt="Submitted with this post" loading="lazy" className="moderation-image" />
@@ -207,7 +147,7 @@ function ReviewQueue({ onSessionEnd }) {
         onSelect={(key) => { setStatus(key); setPage(1); setMessage(''); }}
         className="mb-4"
       >
-        {Object.entries(STATUS_LABELS).map(([key, label]) => (
+        {Object.entries(TABS).map(([key, label]) => (
           <Nav.Item key={key}>
             <Nav.Link as="button" type="button" eventKey={key}>
               {label}{queue && ` (${queue.counts[key]})`}
@@ -243,61 +183,33 @@ function ReviewQueue({ onSessionEnd }) {
   );
 }
 
-function Moderation() {
+function Queues() {
+  const { user, setUser } = useAuth();
   const [section, setSection] = useState('posts');
-  const [user, setUser] = useState(null);
-  const [isChecking, setIsChecking] = useState(true);
-  const [error, setError] = useState('');
+  const handleSessionEnd = useCallback(() => setUser(null), [setUser]);
 
-  useEffect(() => {
-    getCurrentUser()
-      .then(setUser)
-      .catch((err) => setError(err.message))
-      .finally(() => setIsChecking(false));
-  }, []);
+  if (!isModerator(user)) {
+    return <Alert variant="warning">Your account does not have access to moderation.</Alert>;
+  }
+  return (
+    <>
+      <Nav variant="underline" activeKey={section} onSelect={setSection} className="mb-4">
+        <Nav.Link as="button" type="button" eventKey="posts">Posts</Nav.Link>
+        <Nav.Link as="button" type="button" eventKey="comments">Comments</Nav.Link>
+      </Nav>
+      {section === 'posts'
+        ? <ReviewQueue onSessionEnd={handleSessionEnd} />
+        : <CommentQueue onSessionEnd={handleSessionEnd} />}
+    </>
+  );
+}
 
-  const handleSessionEnd = useCallback(() => setUser(null), []);
-
-  const handleLogout = async () => {
-    try {
-      await logout();
-      setUser(null);
-    } catch (err) {
-      setError(err.message);
-    }
-  };
-
+function Moderation() {
   return (
     <div className="moderation-page">
-      <header className="site-header">
-        <div className="container d-flex justify-content-between align-items-center">
-          <Link to="/" className="brand">
-            <img src={`${process.env.PUBLIC_URL}/logo.svg`} alt="" width="40" height="40" />
-            <span className="brand-text">Country Charm</span>
-          </Link>
-          {user && (
-            <div className="d-flex align-items-center gap-3">
-              <span className="d-none d-sm-inline small">{user.email}</span>
-              <Button variant="quiet" size="sm" onClick={handleLogout}>Log out</Button>
-            </div>
-          )}
-        </div>
-      </header>
+      <Header />
       <main className="container py-4">
-        {error && <Alert variant="danger">{error}</Alert>}
-        {isChecking && <div className="text-center py-5"><Spinner role="status" aria-label="Loading" /></div>}
-        {!isChecking && !user && <LoginForm onLogin={(loggedIn) => { setError(''); setUser(loggedIn); }} />}
-        {user && (
-          <>
-            <Nav variant="underline" activeKey={section} onSelect={setSection} className="mb-4">
-              <Nav.Link as="button" type="button" eventKey="posts">Posts</Nav.Link>
-              <Nav.Link as="button" type="button" eventKey="comments">Comments</Nav.Link>
-            </Nav>
-            {section === 'posts'
-              ? <ReviewQueue onSessionEnd={handleSessionEnd} />
-              : <CommentQueue onSessionEnd={handleSessionEnd} />}
-          </>
-        )}
+        <RequireLogin><Queues /></RequireLogin>
       </main>
     </div>
   );

@@ -36,3 +36,4 @@ function validatePost(input = {}) {
 }
 
 module.exports = validatePost;
+module.exports.EMAIL_PATTERN = EMAIL_PATTERN;

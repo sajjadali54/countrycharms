@@ -5,6 +5,7 @@ import { Modal, Button, Form, Row, Col, Alert } from 'react-bootstrap';
 import { CloudUpload, Envelope, GeoAlt, Globe, Person, Send, TextLeft, Upload } from 'react-bootstrap-icons';
 
 import CategoryIcon from '../components/CategoryIcon';
+import { getImageUrl } from '../data/api';
 import { countries, placeData } from '../data/Countries';
 
 import './addpost.css';
@@ -12,14 +13,18 @@ import './addpost.css';
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
 
+// Shares a new post, or edits an existing one when it gets a "post" prop
 class AddPost extends Component {
   constructor(props) {
     super(props);
     
     this.imageInput = React.createRef();
 
-    // Start from the empty state, then restore any saved draft over it
-    const draft = JSON.parse(sessionStorage.getItem('addPostDraft'));
+    // Start from the empty state, then add the post being edited or any saved draft
+    const { post } = props;
+    const saved = post
+      ? { category: post.category, country: post.country, city: post.city, title: post.title, name: post.name, desc: post.body }
+      : JSON.parse(sessionStorage.getItem('addPostDraft'));
     this.state = {
       category: 'Place',
       country: 'Pakistan',
@@ -28,9 +33,9 @@ class AddPost extends Component {
       name: '',
       email: '',
       desc: '',
-      ...draft,
+      ...saved,
       image: null,
-      previewUrl: null,
+      previewUrl: post?.image ? getImageUrl(post.image) : null,
       errors: {},
       isSubmitting: false
     };
@@ -66,6 +71,7 @@ class AddPost extends Component {
     }
 
     this.setState(newState, () => {
+      if (this.props.post) return; // Edits are not drafts
       // Save to sessionStorage
       const { errors, cities, isSubmitting, image, previewUrl, ...draft } = this.state;
       sessionStorage.setItem('addPostDraft', JSON.stringify(draft));
@@ -137,11 +143,13 @@ class AddPost extends Component {
     postData.append('country', this.state.country);
     postData.append('city', this.state.city);
     postData.append('title', this.state.title);
-    postData.append('name', this.state.name || 'Anonymous');
-    postData.append('email', this.state.email);
+    postData.append('name', this.state.name); // The API fills in an alias when this is empty
+    if (!this.props.user) postData.append('email', this.state.email);
     postData.append('body', this.state.desc);
     if (this.state.image instanceof File) {
       postData.append('image', this.state.image);
+    } else if (this.props.post?.image && !this.state.previewUrl) {
+      postData.append('removeImage', 'true');
     }
 
     try {
@@ -149,7 +157,7 @@ class AddPost extends Component {
       await this.props.addButtonClick(postData);
       
       // Clear form and sessionStorage on success
-      this.clearForm();
+      if (!this.props.post) this.clearForm();
       
     } catch (error) {
       const { body, ...fields } = error.fields || {};
@@ -192,7 +200,7 @@ class AddPost extends Component {
   };
 
   render() {
-    const { trigger } = this.props;
+    const { trigger, post, user } = this.props;
     const { category, country, city, title, name, email, desc, errors, isSubmitting, cities, previewUrl } = this.state;
 
     return (
@@ -208,8 +216,10 @@ class AddPost extends Component {
       >
         <Modal.Header closeButton>
           <div>
-            <Modal.Title id="share-title">Share a post</Modal.Title>
-            <p className="text-muted mb-0">Tell others about somewhere worth the trip.</p>
+            <Modal.Title id="share-title">{post ? 'Edit your post' : 'Share a post'}</Modal.Title>
+            <p className="text-muted mb-0">
+              {post ? 'A moderator reviews every change before it is public.' : 'Tell others about somewhere worth the trip.'}
+            </p>
           </div>
         </Modal.Header>
 
@@ -391,11 +401,12 @@ class AddPost extends Component {
                       name="name"
                       value={name}
                       onChange={this.handleInputChange}
-                      placeholder="How should we credit you?"
+                      placeholder={user?.alias || 'Anonymous'}
                       maxLength={80}
                     />
                   </Form.Group>
                 </Col>
+                {!user && (
                 <Col md={6}>
                   <Form.Group controlId="postEmail">
                     <Form.Label className="d-flex align-items-center gap-2">
@@ -421,6 +432,7 @@ class AddPost extends Component {
                     </Form.Text>
                   </Form.Group>
                 </Col>
+                )}
               </Row>
             </div>
           </Form>
@@ -428,6 +440,7 @@ class AddPost extends Component {
 
         <Modal.Footer>
           <div className="d-flex flex-wrap justify-content-between gap-2 w-100">
+            {post ? <span /> : (
             <Button
               variant="quiet"
               onClick={this.clearForm}
@@ -435,6 +448,7 @@ class AddPost extends Component {
             >
               Clear Form
             </Button>
+            )}
             <div className="d-flex gap-2">
               <Button
                 variant="quiet"
@@ -458,7 +472,7 @@ class AddPost extends Component {
                 ) : (
                   <>
                     <Send size={16} className="me-2" aria-hidden="true" />
-                    Submit for Review
+                    {post ? 'Save Changes' : 'Submit for Review'}
                   </>
                 )}
               </Button>

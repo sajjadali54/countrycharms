@@ -14,6 +14,7 @@ function PostCard({ post, fromList = false }) {
           <CategoryIcon category={post.category} size={14} />
           {post.category}
         </span>
+        {post.disputed && <span className="disputed-badge">Disputed by readers</span>}
       </div>
       <div className="post-card-body">
         <p className="post-card-location">

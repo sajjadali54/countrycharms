@@ -28,5 +28,7 @@ export async function request(path, { method = "GET", body, signal } = {}) {
 
 // New uploads are stored as "/uploads/..."; older posts hold a full URL.
 export function getImageUrl(image) {
-  return image.startsWith("/") ? new URL(image, API_URL).href : image;
+  if (!image.startsWith("/")) return image;
+  // API_URL can be a full address, or just "/api" when both run on the same site (Docker)
+  return new URL(API_URL, window.location.href).origin + image;
 }

@@ -27,13 +27,16 @@
   white-space: nowrap;
 }
 
-@media (max-width: 400px) {
+/* On phones the logo stands alone, so the buttons fit */
+@media (max-width: 480px) {
   .brand-text {
-    font-size: 1.1rem;
+    display: none;
   }
+}
 
-  .site-header .btn {
-    --bs-btn-padding-x: 0.85rem;
-    font-size: 0.9rem;
-  }
+.site-header .dropdown-menu {
+  --bs-dropdown-border-radius: 14px;
+  --bs-dropdown-border-color: var(--cc-line);
+  --bs-dropdown-link-active-bg: var(--cc-green);
+  box-shadow: var(--cc-shadow-lift);
 }

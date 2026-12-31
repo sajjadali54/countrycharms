@@ -200,10 +200,6 @@
   font-weight: 700;
 }
 
-.comment-content {
-  min-width: 0;
-}
-
 .comment-meta {
   margin-bottom: 0.25rem;
   overflow-wrap: anywhere;
@@ -222,17 +218,67 @@
   overflow-wrap: anywhere;
 }
 
-.comment-report {
+.comment-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.comment-actions {
+  display: flex;
+  gap: 1rem;
+  color: var(--cc-muted);
+  font-size: 0.875rem;
+}
+
+.comment-actions button {
   padding: 0.2rem 0;
   border: 0;
   background: none;
-  color: var(--cc-muted);
-  font-size: 0.875rem;
-  text-decoration: underline;
+  color: inherit;
+  font-weight: 600;
 }
 
-.comment-report:hover {
+.comment-actions button:hover {
   color: var(--cc-accent);
+}
+
+.comment-actions span {
+  padding: 0.2rem 0;
+}
+
+.comment-replies {
+  margin-top: 1.25rem;
+  padding: 0 0 0 1.25rem;
+  border-left: 2px solid var(--cc-line);
+  list-style: none;
+}
+
+.comment-replies .comment {
+  margin-bottom: 1.25rem;
+}
+
+.comment-replies .comment-avatar {
+  width: 32px;
+  height: 32px;
+  font-size: 0.875rem;
+}
+
+.author-badge {
+  margin-left: 0.5rem;
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  background: var(--cc-green);
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.disputed-notice {
+  margin-bottom: 2rem;
+  padding: 1rem 1.25rem;
+  border-left: 4px solid var(--cc-accent);
+  border-radius: 10px;
+  background: #f8e9e2;
 }
 
 .story-related {

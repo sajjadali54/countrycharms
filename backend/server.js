@@ -3,6 +3,7 @@ require("dotenv").config();
 const mongoose = require("mongoose");
 const { createClient } = require("redis");
 const createApp = require("./app");
+const { insertDemoDataIfEmpty } = require("./data/demo");
 
 const port = Number(process.env.PORT) || 5000;
 
@@ -20,6 +21,7 @@ async function start() {
     } catch (error) {
       console.warn("Redis unavailable; API will run without cache:", error.message);
     }
+    if (process.env.DEMO_DATA === "true") await insertDemoDataIfEmpty();
     createApp({ redis }).listen(port, () => {
       console.log(`Country Charm API listening on http://localhost:${port}`);
     });

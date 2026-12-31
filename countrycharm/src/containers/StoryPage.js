@@ -54,7 +54,9 @@ function CopyLinkButton() {
   );
 }
 
-function Story({ post, reactions, related }) {
+function Story({ post, reactions: initialReactions, related }) {
+  const [reactions, setReactions] = useState(initialReactions);
+  const [disputed, setDisputed] = useState(post.disputed);
   const paragraphs = post.body.split('\n').filter((paragraph) => paragraph.trim());
 
   return (
@@ -83,10 +85,23 @@ function Story({ post, reactions, related }) {
           </aside>
 
           <div className="story-main">
+            {disputed && (
+              <p className="disputed-notice">
+                <strong>Disputed by readers.</strong> Most people who voted say this review does not match their
+                experience. Check the comments before you decide.
+              </p>
+            )}
             <div className="story-text">
               {paragraphs.map((paragraph, index) => <p key={index}>{paragraph}</p>)}
             </div>
-            <Reactions postId={post.id} initial={reactions} />
+            <Reactions
+              postId={post.id}
+              reactions={reactions}
+              onChange={({ disputed: isNowDisputed, ...latest }) => {
+                setReactions(latest);
+                setDisputed(isNowDisputed);
+              }}
+            />
             <Comments postId={post.id} />
           </div>
         </div>

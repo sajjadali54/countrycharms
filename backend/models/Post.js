@@ -15,6 +15,7 @@ const PUBLIC_FIELDS = [
   "image",
   "tags",
   "views",
+  "disputed",
   "createdAt",
   "updatedAt",
 ];
@@ -43,6 +44,11 @@ const postSchema = new mongoose.Schema(
     tags: [{ type: String, trim: true }],
     views: { type: Number, default: 0, min: 0 },
 
+    // The account that wrote the post. Empty for guests, and never sent to the public.
+    owner: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+    // Readers mostly say this review is not accurate (see utils/publicPosts.js).
+    disputed: { type: Boolean, default: false },
+
     status: { type: String, enum: STATUSES, default: "pending" },
     // Append-only log of every moderation decision.
     moderationHistory: [
@@ -61,6 +67,7 @@ const postSchema = new mongoose.Schema(
 // These match the public list: filter by status (and category or place), newest first.
 postSchema.index({ status: 1, createdAt: -1 });
 postSchema.index({ status: 1, category: 1, createdAt: -1 });
+postSchema.index({ owner: 1, createdAt: -1 });
 postSchema.index({ status: 1, country: 1, city: 1, createdAt: -1 });
 
 // Posts created before moderation existed have no status and were already public,
