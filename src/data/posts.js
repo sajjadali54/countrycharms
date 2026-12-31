@@ -1,31 +1,17 @@
-import getImage from "./images.js";
-import { PLACE, FOOD, HOTEL, ALL } from "./utils.js";
+import { ALL } from "./utils.js";
 
 let arr = []
+const API_URL = process.env.REACT_APP_API_URL || "http://localhost:5000/api";
+
 export const populate = async () => {
-
-  const response = await fetch('https://dummyjson.com/posts');
+  const response = await fetch(`${API_URL}/posts?limit=1000`);
+  if (!response.ok) throw new Error(`API returned ${response.status}`);
   const data = await response.json();
-
-  const categories = [FOOD, PLACE, HOTEL];
-  arr = data.posts.map(post => ({
-    userId: post.userId,
-    id: post.id,
-    title: post.title,
-    image: getImage(post.id, categories[post.id % 3]),
-    body: post.body,
-    tags: post.tags,
-    category: categories[post.id % 3],
-    name: "John Doe",
-    email: "M2g5H@example.com",
-    country: "India",
-    city: "Delhi",
-    views: post.views,
-  }));
+  arr = data.posts;
 
   return {
     allPosts: arr,
-    count: arr.length,
+    count: data.count,
   };
 };
 
@@ -48,13 +34,25 @@ export const getDeepFiltered = (obj) => {
   }
 };
 
-export const addPost = (post) => {
-  post.id = arr.length + 1;
-  arr = [post, ...arr];
-
-  let count = arr.length - 100;
-  localStorage.setItem("count", count);
-  localStorage.setItem(count, JSON.stringify(post));
-
+export const addPost = async (post) => {
+  const response = await fetch(`${API_URL}/posts`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(post),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || `API returned ${response.status}`);
+  arr = [data, ...arr];
   return arr;
+};
+
+export const searchPosts = async (search) => {
+  const params = new URLSearchParams();
+  if (search.category && search.category !== ALL) params.set("category", search.category);
+  if (search.country) params.set("country", search.country);
+  if (search.city) params.set("city", search.city);
+  const response = await fetch(`${API_URL}/posts?${params.toString()}&limit=1000`);
+  if (!response.ok) throw new Error(`API returned ${response.status}`);
+  const data = await response.json();
+  return data.posts;
 };

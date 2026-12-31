@@ -115,7 +115,7 @@ class AddPost extends Component {
 
     try {
       // Call the parent's add function
-      this.props.addButtonClick(postData);
+      await this.props.addButtonClick(postData);
       
       // Clear form and sessionStorage on success
       this.clearForm();

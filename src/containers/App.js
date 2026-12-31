@@ -10,8 +10,8 @@ import { paginate } from "../data/paginate";
 import {
   getFiltered,
   populate,
-  getDeepFiltered,
   addPost,
+  searchPosts,
 } from "./../data/posts";
 import {ALL} from '../data/utils.js';
 import Header from "../components/header/Header";
@@ -95,20 +95,23 @@ class App extends Component {
     toast.info(`${category} posts loaded (${filteredPosts.length} items)`);
   };
 
-  handleSearch = (searchObj) => {
-    const filteredPosts = getDeepFiltered(searchObj);
-    
-    this.setState({
-      posts: filteredPosts,
-      currentPage: 1,
-      showSearch: false,
-      searchResultsCount: filteredPosts.length,
-    });
-
-    if (filteredPosts.length === 0) {
-      toast.warning('No posts found matching your search criteria.');
-    } else {
-      toast.success(`Found ${filteredPosts.length} posts matching your search.`);
+  handleSearch = async (searchObj) => {
+    try {
+      const filteredPosts = await searchPosts(searchObj);
+      this.setState({
+        posts: filteredPosts,
+        currentPage: 1,
+        showSearch: false,
+        searchResultsCount: filteredPosts.length,
+      });
+      if (filteredPosts.length === 0) {
+        toast.warning('No posts found matching your search criteria.');
+      } else {
+        toast.success(`Found ${filteredPosts.length} posts matching your search.`);
+      }
+    } catch (error) {
+      toast.error('Search failed. Please try again.');
+      console.error('Error searching posts:', error);
     }
   };
 
@@ -123,9 +126,9 @@ class App extends Component {
     toast.info('Search cleared. Showing all posts.');
   };
 
-  handleAdd = (postData) => {
+  handleAdd = async (postData) => {
     try {
-      const updatedPosts = addPost(postData);
+      const updatedPosts = await addPost(postData);
       
       // Update both current posts and all posts
       this.allPosts = updatedPosts;
