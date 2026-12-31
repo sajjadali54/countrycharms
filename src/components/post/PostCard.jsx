@@ -89,7 +89,7 @@ function PostCard({ post }) {
             <div className="d-flex justify-content-between align-items-center mt-auto pt-3 border-top">
               <div className="d-flex align-items-center text-muted">
                 <Calendar size={14} className="me-1" />
-                <small>{new Date().toLocaleDateString()}</small>
+                <small>{new Date(post.createdAt).toLocaleDateString()}</small>
               </div>
               <Button
                 variant="outline-primary"

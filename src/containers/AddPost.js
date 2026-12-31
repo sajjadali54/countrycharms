@@ -14,9 +14,9 @@ class AddPost extends Component {
   constructor(props) {
     super(props);
     
-    // Initialize from sessionStorage or empty state
-    let obj = JSON.parse(sessionStorage.getItem('addPostDraft'));
-    this.state = obj ? { ...obj, image: null } : {
+    // Start from the empty state, then restore any saved draft over it
+    const draft = JSON.parse(sessionStorage.getItem('addPostDraft'));
+    this.state = {
       category: 'Place',
       country: 'Pakistan',
       city: '',
@@ -24,6 +24,7 @@ class AddPost extends Component {
       name: '',
       email: '',
       desc: '',
+      ...draft,
       image: null,
       errors: {},
       isSubmitting: false

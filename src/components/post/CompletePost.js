@@ -25,7 +25,7 @@ function CompletePost({ post, onClose }) {
             </span>
             <small className="d-flex align-items-center">
               <Calendar size={14} className="me-1" />
-              {new Date().toLocaleDateString()}
+              {new Date(post.createdAt).toLocaleDateString()}
             </small>
           </div>
           <Button

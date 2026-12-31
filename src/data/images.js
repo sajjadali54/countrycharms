@@ -27,8 +27,8 @@ let obj = {
   ],
 };
 
+// The same post always gets the same fallback image.
 export default function getImage(id, cat) {
-  let img = obj[cat][Math.floor(Math.random() * 10)];
-
-  return img;
+  const images = obj[cat] || obj.Place;
+  return images[id % images.length];
 }
