@@ -32,7 +32,7 @@ backend/            Express/MongoDB/Redis API
 CLAUDE.md           This project handoff file
 ```
 
-There is no Git repository at the workspace root.
+The workspace root is a single Git repository containing both projects.
 
 ## Current frontend
 
