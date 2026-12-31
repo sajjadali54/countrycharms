@@ -1,0 +1,90 @@
+const express = require("express");
+const { rateLimit } = require("express-rate-limit");
+const Post = require("../models/Post");
+const { upload, checkImageContent, removeUploadedFile } = require("../middleware/upload");
+const { readCache, writeCache } = require("../utils/cache");
+const getPagination = require("../utils/pagination");
+const validatePost = require("../utils/validatePost");
+
+const router = express.Router();
+
+const createLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 20,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  message: { error: "Too many posts created. Please try again later." },
+});
+
+function escapeRegex(text) {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+// Keeps only the filters we support, always as short strings.
+function getFilters(query) {
+  const filters = {};
+  for (const name of ["category", "country", "city", "search"]) {
+    const value = String(query[name] || "").trim().slice(0, 100);
+    if (value) filters[name] = value;
+  }
+  if (filters.category === "All") delete filters.category;
+  return filters;
+}
+
+function buildQuery({ search, ...exactFilters }) {
+  const query = { ...exactFilters, status: Post.statusFilter("approved") };
+  if (search) {
+    const pattern = { $regex: escapeRegex(search), $options: "i" };
+    query.$or = [{ title: pattern }, { body: pattern }, { tags: pattern }];
+  }
+  return query;
+}
+
+router.get("/", async (req, res) => {
+  const filters = getFilters(req.query);
+  const { page, limit, skip } = getPagination(req.query, 100);
+  const redis = req.app.locals.redis;
+  const cacheKey = `posts:${JSON.stringify({ ...filters, page, limit })}`;
+
+  const cached = await readCache(redis, cacheKey);
+  if (cached) return res.json(cached);
+
+  const query = buildQuery(filters);
+  const [posts, count] = await Promise.all([
+    Post.find(query)
+      .select(Post.PUBLIC_FIELDS)
+      .sort({ createdAt: -1, _id: -1 }) // _id keeps page order stable when dates are equal
+      .skip(skip)
+      .limit(limit)
+      .lean(),
+    Post.countDocuments(query),
+  ]);
+  const response = { posts, count, page, limit };
+
+  await writeCache(redis, cacheKey, response);
+  res.json(response);
+});
+
+// New posts start as pending, so the public list and its cache do not change here.
+router.post("/", createLimiter, upload.single("image"), checkImageContent, async (req, res) => {
+  try {
+    const { values, errors } = validatePost(req.body);
+    if (Object.keys(errors).length) {
+      await removeUploadedFile(req);
+      return res.status(400).json({ error: "Validation failed", errors });
+    }
+
+    const latest = await Post.findOne().sort({ id: -1 }).select("id").lean();
+    const post = await Post.create({
+      ...values,
+      id: (latest?.id || 0) + 1,
+      image: req.file ? `/uploads/${req.file.filename}` : "",
+    });
+    res.status(201).json({ id: post.id, title: post.title, status: post.status });
+  } catch (error) {
+    await removeUploadedFile(req);
+    throw error;
+  }
+});
+
+module.exports = router;
