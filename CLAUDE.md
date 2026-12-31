@@ -60,13 +60,16 @@ Main frontend behavior:
 - Add Post modal submits a post for review; it is not public until approved
 - Text drafts persist in `sessionStorage`; closing the modal keeps the draft
 - Images are checked and previewed in the browser, then sent as `multipart/form-data`
-- Posts without an image get a fixed fallback image chosen by post id
+- Posts without a photo (or with a broken one) show a drawn SVG scene from `PostArt.jsx`
+- Design: colours, fonts, radii and shadows are CSS variables in `src/index.css`, which also themes Bootstrap. Reuse those variables instead of new hard-coded colours.
+- Fonts (Fraunces for headings, DM Sans for text) are self-hosted through Fontsource
 - `/moderation` (loaded only when opened) has the moderator login and review queue
 
 Important frontend files:
 
 ```text
 countrycharm/src/index.js                     routes
+countrycharm/src/index.css                    design tokens and shared styles
 countrycharm/src/containers/App.js            public page and filter state
 countrycharm/src/containers/AddPost.js
 countrycharm/src/containers/SearchPost.js
@@ -74,6 +77,7 @@ countrycharm/src/containers/Moderation.js
 countrycharm/src/data/api.js                  shared fetch helper and image URLs
 countrycharm/src/data/posts.js
 countrycharm/src/data/moderation.js
+countrycharm/src/components/hero/              hero with keyword search
 countrycharm/src/components/post/
 ```
 

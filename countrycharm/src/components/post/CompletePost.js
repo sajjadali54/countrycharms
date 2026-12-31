@@ -1,78 +1,42 @@
 import React from 'react';
-
-import { Modal, Button } from 'react-bootstrap';
-
-import { X, Calendar, Tag } from 'react-bootstrap-icons';
-
-import getImage from '../../data/images';
-import { getImageUrl } from '../../data/api';
+import { CloseButton, Modal } from 'react-bootstrap';
+import { Calendar3, GeoAlt, Person } from 'react-bootstrap-icons';
+import CategoryIcon from '../CategoryIcon';
+import PostImage from './PostImage';
+import { formatDate, formatLocation } from '../../data/utils';
 
 function CompletePost({ post, onClose }) {
   return (
     <Modal
-      show={true}
+      show
       onHide={onClose}
       centered
+      scrollable
       size="lg"
-      className="complete-post-modal"
+      fullscreen="sm-down"
       aria-labelledby="complete-post-title"
     >
-      <Modal.Header className="modal-header-custom">
-        <div className="d-flex justify-content-between align-items-center w-100">
-          <div className="d-flex align-items-center gap-3">
-            <span className="modal-category-badge">
-              <Tag size={14} className="me-1" />
-              {post.category}
-            </span>
-            <small className="d-flex align-items-center">
-              <Calendar size={14} className="me-1" />
-              {new Date(post.createdAt).toLocaleDateString()}
-            </small>
-          </div>
-          <Button
-            variant="link"
-            onClick={onClose}
-            aria-label="Close"
-            className="close-btn-custom p-0"
-          >
-            <X size={24} color="white" />
-          </Button>
+      <CloseButton className="post-close" onClick={onClose} />
+      <Modal.Body className="p-0">
+        <div className="post-hero">
+          <PostImage post={post} className="post-hero-image" />
         </div>
-      </Modal.Header>
-      
-      <Modal.Body className="modal-body-custom">
-        <div className="modal-image-container">
-          <img
-            src={post.image ? getImageUrl(post.image) : getImage(post.id, post.category)}
-            alt=""
-            className="modal-image"
-          />
-        </div>
-        
-        <h2 id="complete-post-title" className="modal-title-custom mb-2">{post.title}</h2>
-        <p className="text-muted mb-4">
-          {[post.city, post.country].filter(Boolean).join(', ')}
-          {post.name && ` · Shared by ${post.name}`}
-        </p>
-        
-        <div className="post-content">
+        <article className="post-article">
+          <span className="category-badge category-badge-inline">
+            <CategoryIcon category={post.category} size={14} />
+            {post.category}
+          </span>
+          <h2 id="complete-post-title">{post.title}</h2>
+          <ul className="post-facts">
+            <li><GeoAlt size={16} aria-hidden="true" /> {formatLocation(post)}</li>
+            <li><Person size={16} aria-hidden="true" /> Shared by {post.name}</li>
+            <li><Calendar3 size={15} aria-hidden="true" /> {formatDate(post.createdAt)}</li>
+          </ul>
           {post.body.split('\n').map((paragraph, index) => (
-            <p key={index} className="mb-3" style={{ lineHeight: '1.8' }}>
-              {paragraph}
-            </p>
+            <p key={index}>{paragraph}</p>
           ))}
-        </div>
+        </article>
       </Modal.Body>
-      
-      <Modal.Footer className="border-top-0 justify-content-center py-3">
-        {/* <Button
-          variant="outline-primary"
-          onClick={onClose}
-          className="px-4 py-2"
-        >
-          Close Article
-        </Button> */}
-      </Modal.Footer>
     </Modal>
   );
 }

@@ -27,18 +27,24 @@ test('filters, searches and pages through the API', async () => {
   await screen.findByText('Showing 1–9 of 20 posts');
   expect(lastUrl()).toContain('category=Food');
 
+  fireEvent.change(screen.getByLabelText('Search posts'), { target: { value: ' lake ' } });
   fireEvent.click(screen.getByText('Search'));
-  fireEvent.change(screen.getByLabelText('Keyword'), { target: { name: 'search', value: ' lake ' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Search Posts' }));
   await screen.findByLabelText('Remove filter: lake');
   expect(lastUrl()).toContain('category=Food&search=lake');
+
+  fireEvent.click(screen.getByText('Filters'));
+  fireEvent.change(await screen.findByLabelText('Country'), { target: { name: 'country', value: 'India' } });
+  fireEvent.click(screen.getByText('Show posts'));
+  await screen.findByLabelText('Remove filter: India');
+  expect(lastUrl()).toContain('search=lake');
+  expect(lastUrl()).toContain('country=India');
 });
 
 test('opens a post with its uploaded image', async () => {
   render(<App />);
-  fireEvent.click(await screen.findByLabelText('Read more: A quiet valley'));
+  fireEvent.click(await screen.findByRole('button', { name: 'A quiet valley' }));
   expect(await screen.findByText(/Shared by Sam/)).toBeTruthy();
-  expect(document.querySelector('.modal-image').src).toBe('http://localhost:5000/uploads/a.png');
+  expect(document.querySelector('.post-hero-image').src).toBe('http://localhost:5000/uploads/a.png');
 });
 
 test('offers a retry when the API is down', async () => {
@@ -46,4 +52,11 @@ test('offers a retry when the API is down', async () => {
   render(<App />);
   fireEvent.click(await screen.findByText('Try Again'));
   expect(await screen.findByText('A quiet valley')).toBeTruthy();
+});
+
+test('shows a drawn scene when a photo fails to load', async () => {
+  render(<App />);
+  await screen.findByText('A quiet valley');
+  fireEvent.error(document.querySelector('img.post-card-image'));
+  expect(document.querySelector('svg.post-card-image')).toBeTruthy();
 });

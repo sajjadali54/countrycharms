@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Alert, Badge, Button, Card, Form, Nav, Spinner } from 'react-bootstrap';
-import 'bootstrap/dist/css/bootstrap.min.css';
 
 import Pagination from '../components/pagination';
 import { getImageUrl } from '../data/api';
@@ -13,6 +12,8 @@ import {
   MODERATION_PAGE_SIZE,
   reviewPost,
 } from '../data/moderation';
+import { formatLocation } from '../data/utils';
+import '../components/header/Header.css';
 import './moderation.css';
 
 const STATUS_LABELS = {
@@ -41,7 +42,7 @@ function LoginForm({ onLogin }) {
   };
 
   return (
-    <Card className="moderation-login border-0 shadow-sm">
+    <Card className="moderation-card moderation-login">
       <Card.Body className="p-4">
         <h1 className="h4 mb-3">Moderator login</h1>
         {error && <Alert variant="danger">{error}</Alert>}
@@ -98,11 +99,11 @@ function ReviewCard({ post, onReview }) {
   };
 
   return (
-    <Card as="article" className="border-0 shadow-sm mb-4">
+    <Card as="article" className="moderation-card mb-4">
       <Card.Body className="p-4">
         <div className="d-flex flex-wrap gap-2 mb-2">
-          <Badge bg="dark">{post.category}</Badge>
-          <Badge bg="secondary">{[post.city, post.country].filter(Boolean).join(', ')}</Badge>
+          <Badge bg="success">{post.category}</Badge>
+          <Badge bg="secondary">{formatLocation(post)}</Badge>
         </div>
         <h2 className="h5">{post.title}</h2>
         <p className="text-muted small">
@@ -144,7 +145,7 @@ function ReviewCard({ post, onReview }) {
             <Button variant="success" disabled={isSaving} onClick={() => decide('approved')}>Approve</Button>
           )}
           {status !== 'changes_requested' && (
-            <Button variant="outline-secondary" disabled={isSaving} onClick={() => decide('changes_requested')}>
+            <Button variant="quiet" disabled={isSaving} onClick={() => decide('changes_requested')}>
               Request changes
             </Button>
           )}
@@ -266,13 +267,16 @@ function Moderation() {
 
   return (
     <div className="moderation-page">
-      <header className="moderation-header">
+      <header className="site-header">
         <div className="container d-flex justify-content-between align-items-center">
-          <Link to="/" className="text-white text-decoration-none fw-bold">← Country Charm</Link>
+          <Link to="/" className="brand">
+            <img src={`${process.env.PUBLIC_URL}/logo.svg`} alt="" width="40" height="40" />
+            <span className="brand-text">Country Charm</span>
+          </Link>
           {user && (
             <div className="d-flex align-items-center gap-3">
               <span className="d-none d-sm-inline small">{user.email}</span>
-              <Button variant="outline-light" size="sm" onClick={handleLogout}>Log out</Button>
+              <Button variant="quiet" size="sm" onClick={handleLogout}>Log out</Button>
             </div>
           )}
         </div>

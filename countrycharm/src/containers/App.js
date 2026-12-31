@@ -1,15 +1,18 @@
-import { Component } from "react";
+import { Component, createRef } from "react";
 import { Link } from "react-router-dom";
+import { Sliders } from "react-bootstrap-icons";
 
 import { ToastContainer, toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 
 import ErrorBoundry from "../components/ErrorBoundry";
-import Scroll from "../components/Scroll";
 import Pagination from "../components/pagination";
 import { addPost, fetchPosts, NO_FILTERS, PAGE_SIZE } from "./../data/posts";
-import {ALL} from '../data/utils.js';
+import { ALL, FOOD, HOTEL, PLACE } from "../data/utils";
 import Header from "../components/header/Header";
+import Hero from "../components/hero/Hero";
+import CategoryTabs from "../components/CategoryTabs";
+import PostArt from "../components/post/PostArt";
 import PostsList from "../components/post/PostsList";
 import PostsSkeleton from "../components/post/PostsSkeleton";
 
@@ -17,7 +20,16 @@ import AddPost from "./AddPost";
 import "./App.css";
 import SearchPost from "./SearchPost";
 
+const HEADINGS = {
+  [ALL]: "Latest stories",
+  [PLACE]: "Places to explore",
+  [HOTEL]: "Places to stay",
+  [FOOD]: "Food worth travelling for",
+};
+
 class App extends Component {
+  results = createRef();
+
   state = {
     posts: [],
     count: 0,
@@ -69,15 +81,20 @@ class App extends Component {
     }));
   };
 
-  // "Home" clears everything; other categories keep the current search
+  // Changing category keeps the keyword and location
   handleOnItemSelect = (category) => {
-    const filters = category === ALL ? NO_FILTERS : { ...this.state.filters, category };
-    this.loadPosts(filters, 1);
+    this.loadPosts({ ...this.state.filters, category }, 1);
+  };
+
+  handleHome = () => {
+    this.loadPosts(NO_FILTERS, 1);
+    window.scrollTo(0, 0);
   };
 
   handleSearch = (filters) => {
     this.setState({ showSearch: false });
     this.loadPosts({ ...filters, search: filters.search.trim() }, 1);
+    this.scrollToResults();
   };
 
   handleRemoveFilter = (name) => {
@@ -97,54 +114,59 @@ class App extends Component {
 
   handlePageChange = (page) => {
     this.loadPosts(this.state.filters, page);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    this.scrollToResults();
   };
+
+  scrollToResults = () => this.results.current?.scrollIntoView?.();
 
   renderSummary() {
     const { filters, count, currentPage, loading, error } = this.state;
-    const active = Object.entries(filters).filter(([name, value]) => value !== NO_FILTERS[name]);
+    const active = Object.entries(filters).filter(
+      ([name, value]) => name !== 'category' && value !== NO_FILTERS[name]
+    );
     const first = (currentPage - 1) * PAGE_SIZE + 1;
     const last = Math.min(currentPage * PAGE_SIZE, count);
 
     return (
-      <div className="results-summary mb-4">
-        <div className="container d-flex flex-wrap justify-content-between align-items-center gap-2">
-          <div>
-            <h1 className="h5 mb-0">
-              {filters.category === ALL ? 'All Posts' : `${filters.category} Posts`}
-            </h1>
-            <small className="text-muted" aria-live="polite">
-              {loading && 'Loading...'}
-              {!loading && !error && (count ? `Showing ${first}–${last} of ${count} posts` : 'No posts found')}
-            </small>
-          </div>
-          {active.length > 0 && (
-            <div className="d-flex flex-wrap gap-2">
-              {active.map(([name, value]) => (
-                <button
-                  key={name}
-                  type="button"
-                  className="btn btn-outline-secondary btn-sm rounded-pill"
-                  onClick={() => this.handleRemoveFilter(name)}
-                  aria-label={`Remove filter: ${value}`}
-                >
-                  {value} <span aria-hidden="true">×</span>
-                </button>
-              ))}
-              <button
-                type="button"
-                className="btn btn-link btn-sm"
-                onClick={() => this.loadPosts(NO_FILTERS, 1)}
-              >
-                Clear all
-              </button>
-            </div>
-          )}
+      <>
+        <div className="results-toolbar">
+          <CategoryTabs active={filters.category} onSelect={this.handleOnItemSelect} />
+          <button
+            type="button"
+            className="btn btn-quiet d-flex align-items-center gap-2"
+            onClick={this.handleShowSearch}
+          >
+            <Sliders size={16} aria-hidden="true" /> Filters
+          </button>
         </div>
-      </div>
+        <div className="results-summary">
+          <h2>{HEADINGS[filters.category]}</h2>
+          <span className="text-muted" aria-live="polite">
+            {loading && 'Loading...'}
+            {!loading && !error && (count ? `Showing ${first}–${last} of ${count} posts` : 'No posts found')}
+          </span>
+        </div>
+        {active.length > 0 && (
+          <div className="d-flex flex-wrap align-items-center gap-2 mb-4">
+            {active.map(([name, value]) => (
+              <button
+                key={name}
+                type="button"
+                className="btn btn-quiet btn-sm"
+                onClick={() => this.handleRemoveFilter(name)}
+                aria-label={`Remove filter: ${value}`}
+              >
+                {value} <span aria-hidden="true">×</span>
+              </button>
+            ))}
+            <button type="button" className="btn btn-link btn-sm" onClick={() => this.loadPosts(NO_FILTERS, 1)}>
+              Clear all
+            </button>
+          </div>
+        )}
+      </>
     );
   }
-
   renderContent() {
     const { posts, count, filters, currentPage, loading, error } = this.state;
 
@@ -154,7 +176,7 @@ class App extends Component {
       return (
         <div className="no-posts-container">
           <div className="empty-state" role="alert">
-            <div className="empty-state-icon" aria-hidden="true">⚠️</div>
+            <PostArt id={0} category={PLACE} className="empty-state-art" />
             <h2 className="h3">We couldn't load the posts</h2>
             <p>{error}</p>
             <button
@@ -172,7 +194,7 @@ class App extends Component {
       return (
         <div className="no-posts-container">
           <div className="empty-state">
-            <div className="empty-state-icon" aria-hidden="true">📝</div>
+            <PostArt id={0} category={PLACE} className="empty-state-art" />
             <h2 className="h3">No posts found</h2>
             <p>Try changing your search criteria or add a new post!</p>
             <button
@@ -189,7 +211,7 @@ class App extends Component {
     return (
       <>
         <PostsList posts={posts} />
-        <div className="container mt-5">
+        <div className="mt-5">
           <Pagination
             itemsCount={count}
             currentPage={currentPage}
@@ -206,52 +228,49 @@ class App extends Component {
 
     return (
       <div className="app-container">
-        {/* Toast Notifications */}
+        <a href="#results" className="skip-link">Skip to posts</a>
         <ToastContainer position="top-right" autoClose={3000} newestOnTop theme="light" />
 
-        {/* Header */}
-        <Header
-          setShowSearch={this.handleShowSearch}
-          setAddPost={this.handleAddPost}
-          onCatClick={this.handleOnItemSelect}
-          activeCategory={filters.category}
-        />
+        <Header onHomeClick={this.handleHome} onSharePost={this.handleAddPost} />
 
-        {/* Main Content */}
-        <main className="main-content">
-          {/* Add Post Modal */}
+        <main className="flex-grow-1">
+          <Hero
+            search={filters.search}
+            onSearch={(search) => this.handleSearch({ ...filters, search })}
+          />
+          <section id="results" ref={this.results} className="container results" aria-label="Posts">
+            <ErrorBoundry>
+              {this.renderSummary()}
+              {this.renderContent()}
+            </ErrorBoundry>
+          </section>
+
           <AddPost
             trigger={showAddPost}
             addButtonClick={this.handleAdd}
             onClose={this.handleAddPost}
           />
-
-          {/* Search Modal */}
           <SearchPost
             trigger={showSearch}
             filters={filters}
             onSearchClick={this.handleSearch}
             onClose={this.handleShowSearch}
           />
-
-          {/* Scrollable Content with Error Boundary */}
-          <Scroll>
-            <ErrorBoundry>
-              <div className="container py-4">
-                {this.renderSummary()}
-                {this.renderContent()}
-              </div>
-            </ErrorBoundry>
-          </Scroll>
         </main>
 
-        {/* Footer */}
         <footer className="app-footer">
           <div className="container">
-            <p className="mb-0">
-              © {new Date().getFullYear()} Country Charm. Discover hidden gems around the world.
-              {' '}<Link to="/moderation" className="text-white">Moderator login</Link>
-            </p>
+            <div>
+              <p className="footer-title">Know somewhere special?</p>
+              <p className="mb-0">Share it, and help someone plan a better trip.</p>
+            </div>
+            <button type="button" className="btn btn-accent" onClick={this.handleAddPost}>
+              Write your story
+            </button>
+          </div>
+          <div className="container footer-legal">
+            <span>© {new Date().getFullYear()} Country Charm</span>
+            <Link to="/moderation">Moderator login</Link>
           </div>
         </footer>
       </div>

@@ -1,133 +1,146 @@
-/* App Container */
 .app-container {
+  display: flex;
+  flex-direction: column;
   min-height: 100vh;
-  display: flex;
-  flex-direction: column;
 }
 
-.main-content {
-  flex: 1;
-  padding-top: 80px; /* Space for fixed header */
+.skip-link {
+  position: absolute;
+  top: -100px;
+  left: 1rem;
+  z-index: 1100;
+  padding: 0.6rem 1rem;
+  border-radius: 999px;
+  background: #fff;
 }
 
-/* Loading State */
-.loading-container {
+.skip-link:focus {
+  top: 1rem;
+}
+
+/* Results */
+.results {
+  padding-top: 1.5rem;
+  padding-bottom: 5rem;
+  scroll-margin-top: 70px; /* Clears the sticky header */
+}
+
+.results-toolbar {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  min-height: 400px;
-  text-align: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 2rem;
 }
 
-.loading-container .spinner-border {
-  width: 3rem;
-  height: 3rem;
+.results-toolbar > .btn {
+  flex-shrink: 0;
 }
 
-/* Empty State */
+.category-tabs {
+  display: flex;
+  gap: 0.4rem;
+  min-width: 0;
+  padding: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.category-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.category-tabs button {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.55rem 1.1rem;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--cc-muted);
+  font-weight: 600;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.category-tabs button:hover {
+  background: var(--cc-green-soft);
+  color: var(--cc-green);
+}
+
+.category-tabs button.active {
+  background: var(--cc-green);
+  color: #fff;
+}
+
+.results-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.results-summary h2 {
+  margin: 0;
+  font-size: clamp(1.6rem, 4vw, 2.1rem);
+}
+
+/* Empty and error states */
 .no-posts-container {
   display: flex;
-  align-items: center;
   justify-content: center;
-  min-height: 400px;
+  padding: 2rem 0;
 }
 
 .empty-state {
-  text-align: center;
   max-width: 400px;
-  padding: 2rem;
+  text-align: center;
 }
 
-.empty-state-icon {
-  font-size: 4rem;
+.empty-state-art {
+  width: 220px;
+  height: 160px;
   margin-bottom: 1.5rem;
-  opacity: 0.5;
-}
-
-.empty-state h3 {
-  color: #6c757d;
-  margin-bottom: 1rem;
+  border-radius: var(--cc-radius);
 }
 
 .empty-state p {
-  color: #adb5bd;
-  margin-bottom: 1.5rem;
+  color: var(--cc-muted);
 }
 
-/* Results Summary */
-.results-summary {
-  padding: 1rem 0;
-  background: linear-gradient(to right, #f8f9fa, #e9ecef);
-  border-bottom: 1px solid #dee2e6;
-}
-
-.results-summary h5 {
-  font-weight: 600;
-  color: #495057;
-}
-
-/* App Footer */
+/* Footer */
 .app-footer {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
-  padding: 1.5rem 0;
-  margin-top: 3rem;
+  background: var(--cc-green-dark);
+  color: #dfe9e0;
 }
 
 .app-footer .container {
-  text-align: center;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem;
+  padding-top: 3rem;
+  padding-bottom: 3rem;
 }
 
-.app-footer p {
-  margin: 0;
-  opacity: 0.9;
+.app-footer .footer-title {
+  margin-bottom: 0.25rem;
+  color: #fff;
+  font-family: var(--cc-serif);
+  font-size: 1.6rem;
 }
 
-/* Responsive Adjustments */
-@media (max-width: 768px) {
-  .main-content {
-    padding-top: 70px;
-  }
-  
-  .results-summary {
-    padding: 0.75rem 0;
-  }
-  
-  .results-summary h5 {
-    font-size: 1rem;
-  }
+.app-footer .footer-legal {
+  padding-top: 1.25rem;
+  padding-bottom: 1.25rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.15);
+  font-size: 0.9rem;
 }
 
-/* Smooth transitions */
-.fade-enter {
-  opacity: 0;
-}
-
-.fade-enter-active {
-  opacity: 1;
-  transition: opacity 300ms ease-in;
-}
-
-.fade-exit {
-  opacity: 1;
-}
-
-.fade-exit-active {
-  opacity: 0;
-  transition: opacity 300ms ease-out;
-}
-
-/* Card grid adjustments */
-.row_style {
-  margin: 0 -0.5rem;
-}
-
-.row_style > * {
-  padding: 0.5rem;
-}
-
-/* Search and Add Post Modal Backdrop */
-.modal-backdrop {
-  backdrop-filter: blur(5px);
+.app-footer a {
+  color: inherit;
 }

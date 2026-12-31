@@ -2,10 +2,9 @@ import React, { Component } from 'react';
 
 import { Modal, Button, Form, Row, Col, Alert } from 'react-bootstrap';
 
-import { PlusCircle, X, Upload, Globe, Building, GeoAlt, Person, Envelope, TextLeft } from 'react-bootstrap-icons';
+import { CloudUpload, Envelope, GeoAlt, Globe, Person, Send, TextLeft, Upload } from 'react-bootstrap-icons';
 
-import 'bootstrap/dist/css/bootstrap.min.css';
-
+import CategoryIcon from '../components/CategoryIcon';
 import { countries, placeData } from '../data/Countries';
 
 import './addpost.css';
@@ -192,15 +191,6 @@ class AddPost extends Component {
     this.props.onClose();
   };
 
-  renderCategoryIcon = (category) => {
-    switch(category) {
-      case 'Place': return <GeoAlt size={20} />;
-      case 'Hotel': return <Building size={20} />;
-      case 'Food': return <span>🍽️</span>;
-      default: return <Globe size={20} />;
-    }
-  };
-
   render() {
     const { trigger } = this.props;
     const { category, country, city, title, name, email, desc, errors, isSubmitting, cities, previewUrl } = this.state;
@@ -210,33 +200,20 @@ class AddPost extends Component {
         show={trigger}
         onHide={this.handleClose}
         centered
+        scrollable
         backdrop="static"
-        className="add-post-modal"
         size="lg"
+        fullscreen="sm-down"
+        aria-labelledby="share-title"
       >
-        <Modal.Header className="modal-header-custom">
-          <div className="d-flex justify-content-between align-items-center w-100">
-            <div className="d-flex align-items-center gap-2">
-              <PlusCircle size={24} />
-              <div>
-                <Modal.Title className="modal-title-custom mb-0">
-                  Add New Post
-                </Modal.Title>
-                <small className="text-white-50">Share your travel experiences with the community</small>
-              </div>
-            </div>
-            <Button
-              variant="link"
-              onClick={this.handleClose}
-              aria-label="Close"
-              className="close-btn-custom p-0"
-            >
-              <X size={24} color="white" />
-            </Button>
+        <Modal.Header closeButton>
+          <div>
+            <Modal.Title id="share-title">Share a post</Modal.Title>
+            <p className="text-muted mb-0">Tell others about somewhere worth the trip.</p>
           </div>
         </Modal.Header>
 
-        <Modal.Body className="modal-body-custom p-4">
+        <Modal.Body>
           {errors.submit && (
             <Alert variant="danger" className="mb-4">
               {errors.submit}
@@ -245,9 +222,9 @@ class AddPost extends Component {
 
           <Form onSubmit={this.handleSubmit} id="addPostForm">
             {/* Category Selection */}
-            <div className="mb-4">
-              <h6 className="mb-3 fw-medium">What are you sharing?</h6>
-              <div className="d-flex flex-wrap gap-2">
+            <div className="form-section">
+              <h3 className="form-section-title">What are you sharing?</h3>
+              <div className="category-options">
                 {['Place', 'Hotel', 'Food'].map((cat) => (
                   <button
                     key={cat}
@@ -260,10 +237,8 @@ class AddPost extends Component {
                       target: { name: 'category', value: cat }
                     })}
                   >
-                    <span className="category-icon">
-                      {this.renderCategoryIcon(cat)}
-                    </span>
-                    <span className="category-label">{cat}</span>
+                    <CategoryIcon category={cat} size={22} />
+                    {cat}
                   </button>
                 ))}
               </div>
@@ -273,12 +248,12 @@ class AddPost extends Component {
             </div>
 
             {/* Location Details */}
-            <div className="mb-4">
-              <h6 className="mb-3 fw-medium">Location Details</h6>
+            <div className="form-section">
+              <h3 className="form-section-title">Location Details</h3>
               <Row className="g-3">
                 <Col md={6}>
                   <Form.Group controlId="postCountry">
-                    <Form.Label className="fw-medium d-flex align-items-center gap-2">
+                    <Form.Label className="d-flex align-items-center gap-2">
                       <Globe size={16} />
                       Country
                     </Form.Label>
@@ -286,7 +261,6 @@ class AddPost extends Component {
                       name="country"
                       value={country}
                       onChange={this.handleInputChange}
-                      className="form-select-custom"
                     >
                       {countries.map((countryName, index) => (
                         <option key={index} value={countryName}>
@@ -298,7 +272,7 @@ class AddPost extends Component {
                 </Col>
                 <Col md={6}>
                   <Form.Group controlId="postCity">
-                    <Form.Label className="fw-medium d-flex align-items-center gap-2">
+                    <Form.Label className="d-flex align-items-center gap-2">
                       <GeoAlt size={16} />
                       City (Optional)
                     </Form.Label>
@@ -306,7 +280,6 @@ class AddPost extends Component {
                       name="city"
                       value={city}
                       onChange={this.handleInputChange}
-                      className="form-select-custom"
                       isInvalid={!!errors.city}
                     >
                       <option value="">Select a city</option>
@@ -327,10 +300,10 @@ class AddPost extends Component {
             </div>
 
             {/* Post Details */}
-            <div className="mb-4">
-              <h6 className="mb-3 fw-medium">Post Details</h6>
+            <div className="form-section">
+              <h3 className="form-section-title">Post Details</h3>
               <Form.Group className="mb-3" controlId="postTitle">
-                <Form.Label className="fw-medium">Post Title</Form.Label>
+                <Form.Label>Post Title</Form.Label>
                 <Form.Control
                   type="text"
                   name="title"
@@ -339,7 +312,6 @@ class AddPost extends Component {
                   placeholder="Give your post a descriptive title"
                   maxLength={120}
                   isInvalid={!!errors.title}
-                  className="form-control-custom"
                 />
                 {errors.title && (
                   <Form.Control.Feedback type="invalid">
@@ -349,7 +321,7 @@ class AddPost extends Component {
               </Form.Group>
 
               <Form.Group className="mb-3" controlId="postDescription">
-                <Form.Label className="fw-medium d-flex align-items-center gap-2">
+                <Form.Label className="d-flex align-items-center gap-2">
                   <TextLeft size={16} />
                   Description
                 </Form.Label>
@@ -362,7 +334,6 @@ class AddPost extends Component {
                   rows={5}
                   maxLength={5000}
                   isInvalid={!!errors.desc}
-                  className="form-control-custom"
                 />
                 <div className="d-flex justify-content-between mt-1">
                   <Form.Text className={errors.desc ? 'text-danger' : 'text-muted'}>
@@ -372,43 +343,46 @@ class AddPost extends Component {
               </Form.Group>
 
               <Form.Group className="mb-3" controlId="postImage">
-                <Form.Label className="fw-medium d-flex align-items-center gap-2">
+                <Form.Label className="d-flex align-items-center gap-2">
                   <Upload size={16} />
                   Add a Photo (Optional)
                 </Form.Label>
-                <div className="image-upload-container">
-                  {previewUrl && (
-                    <div className="mb-3">
-                      <img src={previewUrl} alt="Your selected upload" className="image-preview" />
-                      <Button variant="link" size="sm" onClick={() => this.setImage(null)}>
-                        Remove photo
-                      </Button>
-                    </div>
+                <div className={`image-upload ${previewUrl ? 'has-image' : ''}`}>
+                  {previewUrl ? (
+                    <img src={previewUrl} alt="Your selected upload" className="image-preview" />
+                  ) : (
+                    <>
+                      <CloudUpload size={32} aria-hidden="true" />
+                      <strong>Drop a photo here, or click to choose</strong>
+                    </>
                   )}
-                  <Form.Control
+                  <small>{previewUrl ? 'Click or drop another photo to replace it' : 'JPG, PNG, GIF or WebP, up to 5MB'}</small>
+                  {/* Invisible but covers the whole box, so clicking and dropping both work */}
+                  <input
+                    id="postImage"
                     type="file"
                     name="image"
                     ref={this.imageInput}
                     onChange={this.handleImageChange}
                     accept={IMAGE_TYPES.join(',')}
-                    isInvalid={!!errors.image}
-                    className="form-control-custom"
                   />
-                  <div className="upload-hint">
-                    <small className="text-muted">Supported: JPG, PNG, GIF, WebP. Max size: 5MB</small>
-                  </div>
-                  {errors.image && <div className="text-danger small mt-1">{errors.image}</div>}
                 </div>
+                {previewUrl && (
+                  <Button variant="link" size="sm" className="px-0" onClick={() => this.setImage(null)}>
+                    Remove photo
+                  </Button>
+                )}
+                {errors.image && <div className="text-danger small mt-1">{errors.image}</div>}
               </Form.Group>
             </div>
 
             {/* Author Information */}
-            <div className="mb-4">
-              <h6 className="mb-3 fw-medium">About You (Optional)</h6>
+            <div className="form-section">
+              <h3 className="form-section-title">About You (Optional)</h3>
               <Row className="g-3">
                 <Col md={6}>
                   <Form.Group controlId="postName">
-                    <Form.Label className="fw-medium d-flex align-items-center gap-2">
+                    <Form.Label className="d-flex align-items-center gap-2">
                       <Person size={16} />
                       Your Name
                     </Form.Label>
@@ -419,13 +393,12 @@ class AddPost extends Component {
                       onChange={this.handleInputChange}
                       placeholder="How should we credit you?"
                       maxLength={80}
-                      className="form-control-custom"
                     />
                   </Form.Group>
                 </Col>
                 <Col md={6}>
                   <Form.Group controlId="postEmail">
-                    <Form.Label className="fw-medium d-flex align-items-center gap-2">
+                    <Form.Label className="d-flex align-items-center gap-2">
                       <Envelope size={16} />
                       Email Address
                     </Form.Label>
@@ -437,7 +410,6 @@ class AddPost extends Component {
                       placeholder="your.email@example.com"
                       maxLength={120}
                       isInvalid={!!errors.email}
-                      className="form-control-custom"
                     />
                     {errors.email && (
                       <Form.Control.Feedback type="invalid">
@@ -454,21 +426,19 @@ class AddPost extends Component {
           </Form>
         </Modal.Body>
 
-        <Modal.Footer className="modal-footer-custom border-top-0">
-          <div className="d-flex justify-content-between w-100">
+        <Modal.Footer>
+          <div className="d-flex flex-wrap justify-content-between gap-2 w-100">
             <Button
-              variant="outline-secondary"
+              variant="quiet"
               onClick={this.clearForm}
-              className="px-4"
               disabled={isSubmitting}
             >
               Clear Form
             </Button>
-            <div className="d-flex gap-3">
+            <div className="d-flex gap-2">
               <Button
-                variant="outline-primary"
+                variant="quiet"
                 onClick={this.handleClose}
-                className="px-4"
                 disabled={isSubmitting}
               >
                 Cancel
@@ -477,7 +447,7 @@ class AddPost extends Component {
                 type="submit"
                 form="addPostForm"
                 variant="primary"
-                className="px-4 submit-post-btn"
+                className="d-flex align-items-center"
                 disabled={isSubmitting}
               >
                 {isSubmitting ? (
@@ -487,7 +457,7 @@ class AddPost extends Component {
                   </>
                 ) : (
                   <>
-                    <PlusCircle size={18} className="me-2" />
+                    <Send size={16} className="me-2" aria-hidden="true" />
                     Submit for Review
                   </>
                 )}

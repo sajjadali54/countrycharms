@@ -1,18 +1,206 @@
-body {
+/* Design tokens: change the look of the whole app here */
+:root {
+  --cc-green: #1f4d3a;
+  --cc-green-dark: #163a2b;
+  --cc-green-soft: #e4ede4;
+  --cc-accent: #b04a2a;
+  --cc-accent-dark: #913a1f;
+  --cc-gold: #f2b35d;
+  --cc-cream: #faf7f0;
+  --cc-surface: #ffffff;
+  --cc-ink: #22302a;
+  --cc-muted: #5c6860;
+  --cc-line: #e5dfd2;
+  --cc-radius: 18px;
+  --cc-shadow: 0 1px 2px rgba(34, 48, 42, 0.05), 0 6px 20px rgba(34, 48, 42, 0.06);
+  --cc-shadow-lift: 0 4px 8px rgba(34, 48, 42, 0.06), 0 18px 40px rgba(34, 48, 42, 0.14);
+  --cc-serif: 'Fraunces Variable', Georgia, serif;
 
-  margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
-    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
-    sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
- 
+  /* Give Bootstrap the same colours */
+  --bs-body-font-family: 'DM Sans Variable', 'Segoe UI', sans-serif;
+  --bs-body-color: var(--cc-ink);
+  --bs-body-bg: var(--cc-cream);
+  --bs-secondary-color: var(--cc-muted);
+  --bs-border-color: var(--cc-line);
+  --bs-link-color-rgb: 31, 77, 58;
+  --bs-link-hover-color-rgb: 176, 74, 42;
 }
 
-code {
-  font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
-    monospace;
+html {
+  scroll-behavior: smooth;
+}
 
+body {
+  margin: 0;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1,
+h2,
+h3,
+.modal-title {
+  font-family: var(--cc-serif);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+:focus-visible {
+  outline: 3px solid var(--cc-gold);
+  outline-offset: 2px;
+}
+
+/* Buttons */
+.btn {
+  --bs-btn-border-radius: 999px;
+  --bs-btn-padding-x: 1.15rem;
+  --bs-btn-padding-y: 0.55rem;
+  --bs-btn-font-weight: 600;
+}
+
+.btn-sm {
+  --bs-btn-border-radius: 999px;
+  --bs-btn-padding-x: 0.85rem;
+  --bs-btn-padding-y: 0.3rem;
+}
+
+.btn-primary {
+  --bs-btn-bg: var(--cc-green);
+  --bs-btn-border-color: var(--cc-green);
+  --bs-btn-hover-bg: var(--cc-green-dark);
+  --bs-btn-hover-border-color: var(--cc-green-dark);
+  --bs-btn-active-bg: var(--cc-green-dark);
+  --bs-btn-active-border-color: var(--cc-green-dark);
+  --bs-btn-disabled-bg: var(--cc-green);
+  --bs-btn-disabled-border-color: var(--cc-green);
+}
+
+.btn-accent {
+  --bs-btn-color: #fff;
+  --bs-btn-bg: var(--cc-accent);
+  --bs-btn-border-color: var(--cc-accent);
+  --bs-btn-hover-color: #fff;
+  --bs-btn-hover-bg: var(--cc-accent-dark);
+  --bs-btn-hover-border-color: var(--cc-accent-dark);
+  --bs-btn-active-color: #fff;
+  --bs-btn-active-bg: var(--cc-accent-dark);
+  --bs-btn-active-border-color: var(--cc-accent-dark);
+}
+
+.btn-quiet {
+  --bs-btn-color: var(--cc-ink);
+  --bs-btn-bg: var(--cc-surface);
+  --bs-btn-border-color: var(--cc-line);
+  --bs-btn-hover-color: var(--cc-green);
+  --bs-btn-hover-bg: var(--cc-green-soft);
+  --bs-btn-hover-border-color: var(--cc-green-soft);
+  --bs-btn-active-color: var(--cc-green);
+  --bs-btn-active-bg: var(--cc-green-soft);
+  --bs-btn-active-border-color: var(--cc-green);
+  --bs-btn-disabled-bg: var(--cc-surface);
+  --bs-btn-disabled-border-color: var(--cc-line);
+}
+
+/* Forms */
+.form-label {
+  font-weight: 600;
+}
+
+.form-control,
+.form-select {
+  padding: 0.7rem 1rem;
+  border-color: #8b958d;
+  border-radius: 12px;
+}
+
+.form-control:focus,
+.form-select:focus {
+  border-color: var(--cc-green);
+  box-shadow: 0 0 0 3px rgba(31, 77, 58, 0.18);
+}
+
+.form-section {
+  margin-bottom: 2rem;
+}
+
+.form-section-title {
+  margin-bottom: 1rem;
+  font-size: 1.1rem;
+}
+
+/* Category choices, shared by the share and filter forms */
+.category-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+  gap: 0.75rem;
+}
+
+.category-select-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.9rem 0.5rem;
+  border: 1.5px solid var(--cc-line);
+  border-radius: 14px;
+  background: var(--cc-surface);
+  color: var(--cc-ink);
+  font-weight: 600;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.category-select-btn:hover {
+  border-color: var(--cc-green);
+}
+
+.category-select-btn.active {
+  border-color: var(--cc-green);
+  background: var(--cc-green-soft);
+  color: var(--cc-green);
+}
+
+/* Dialogs */
+.modal {
+  --bs-modal-border-radius: 24px;
+  --bs-modal-inner-border-radius: 23px;
+  --bs-modal-border-width: 0;
+  --bs-modal-header-padding: 1.5rem;
+  --bs-modal-padding: 1.5rem;
+  --bs-modal-header-border-color: var(--cc-line);
+  --bs-modal-footer-border-color: var(--cc-line);
+}
+
+.modal-backdrop {
+  --bs-backdrop-bg: var(--cc-green-dark);
+}
+
+/* Page numbers */
+.pagination {
+  --bs-pagination-color: var(--cc-ink);
+  --bs-pagination-bg: transparent;
+  --bs-pagination-border-width: 0;
+  --bs-pagination-hover-color: var(--cc-green);
+  --bs-pagination-hover-bg: var(--cc-green-soft);
+  --bs-pagination-focus-color: var(--cc-green);
+  --bs-pagination-focus-bg: var(--cc-green-soft);
+  --bs-pagination-active-bg: var(--cc-green);
+  --bs-pagination-disabled-bg: transparent;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.pagination .page-link {
+  min-width: 42px;
+  border-radius: 999px !important;
+  text-align: center;
+  font-weight: 600;
+}
+
+/* Notifications */
+:root {
+  --toastify-font-family: inherit;
+  --toastify-color-success: var(--cc-green);
+  --toastify-toast-bd-radius: 14px;
 }
 
 /* Respect visitors who ask their device for less motion */

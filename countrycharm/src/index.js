@@ -2,6 +2,10 @@ import React, { StrictMode, Suspense, lazy } from "react";
 import ReactDOM from "react-dom/client";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 
+// Bootstrap first, so our own styles win
+import "bootstrap/dist/css/bootstrap.min.css";
+import "@fontsource-variable/dm-sans";
+import "@fontsource-variable/fraunces";
 import "./index.css";
 import App from "./containers/App";
 import reportWebVitals from "./reportWebVitals";
