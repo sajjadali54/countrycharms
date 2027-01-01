@@ -110,3 +110,9 @@ npm start
 Copy `backend/.env.example` to `backend/.env` to change settings.
 
 Run `npm test` in either folder. The backend tests need MongoDB and use their own database.
+
+## About this project
+
+Country Charm began in 2022 as a React app I made at university, with sample posts in a JavaScript file. In December 2026 I rebuilt it as a full-stack project, because most of my professional work is private.
+
+I used AI assistance to write much of the code. The product decisions are mine, such as replacing moderators with votes from readers. [CLAUDE.md](CLAUDE.md) holds the project notes the assistant worked from.

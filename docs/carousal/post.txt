@@ -1,21 +1,14 @@
-After four years in software development, I wanted to return to an undergraduate project and rebuild it with stronger product and engineering decisions.
+Most of what I've built in 4+ years is private, so I had very little code I could show anyone.
 
-Country Charm became more than a React and Express application. Rebuilding it taught me about:
+So I reopened a React app I made at university in 2022. Back then, every post was fake data in a JavaScript file.
 
-Turning product problems into explicit rules
-Representing uncertainty in rankings
-Designing trust and ownership boundaries
-Building resilient architecture with Redis and MongoDB
-Protecting passwords, sessions, uploads and public data
-Treating tests as evidence—not proof
-The most valuable lesson wasn’t about adding more features.
+I rebuilt it in about a day with AI assistance: Express API, MongoDB, Redis, accounts, photo uploads, a map, tests and Docker.
 
-It was learning that senior engineering often happens outside the IDE: aligning user intent, product policy, system architecture, security and operational limits.
+AI made the coding fast. It didn't decide what the product should be. The first version had a full moderation system, and then I removed it. I preferred to let readers mark a review as inaccurate, and show that openly.
 
-I’ve documented the architecture and decisions in the repository:
-
+It's a small project that runs locally, not a production system. But the code is public, and you can run it with one command:
 https://github.com/sajjadali54/countrycharms
 
-What engineering decision changed how you build products?
+If your best work is private too, how do you show what you can do?
 
-#SoftwareEngineering #React #NodeJS #MongoDB #Redis #FullStack #SystemDesign #WebDevelopment
+#SoftwareEngineering #FullStack #React #NodeJS
